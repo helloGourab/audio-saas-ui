@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-spotify-green: #1ed760;
+  --color-spotify-green-hover: #1db954;
+  --color-spotify-black: #121212;
+  --color-spotify-surface: #181818;
+  --color-spotify-surface-hover: #242424;
+  --color-spotify-mid-dark: #1f1f1f;
+  --color-spotify-text-base: #ffffff;
+  --color-spotify-text-muted: #b3b3b3;
+  --color-spotify-text-highlight: #cbcbcb;
+  --color-spotify-border: #292929;
+
+  --shadow-spotify-heavy: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-spotify-medium: 0 8px 8px rgba(0, 0, 0, 0.3);
+
+  --font-spotify-title: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-spotify-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background-color: #121212; /* Fallback for --color-spotify-black */
+  background-color: var(--color-spotify-black);
+  color: var(--color-spotify-text-base);
+  font-family: var(--font-spotify-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-y: scroll;
+}
+
+/* Custom Scrollbar Styles for Immersive Spotify Player Aesthetic */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-spotify-black);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #555;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #888;
+}

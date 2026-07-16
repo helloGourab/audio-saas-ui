@@ -34,7 +34,7 @@ const ArtistCreate = () => {
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist`,
+        `${baseUrl}/artist`,
         {
           method: "POST",
           headers: {

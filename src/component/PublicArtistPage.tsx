@@ -36,7 +36,7 @@ export default function PublicArtistPage() {
         }
       }
 
-      const response = await fetch(`${baseUrl}/api/artist/${artistName}`, {
+      const response = await fetch(`${baseUrl}/artist/${artistName}`, {
         headers,
       });
 

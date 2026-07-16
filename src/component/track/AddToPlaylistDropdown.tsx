@@ -64,7 +64,7 @@ export default function AddToPlaylistDropdown({ trackId }: AddToPlaylistDropdown
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/playlist/${playlistId}/tracks`,
+        `${baseUrl}/playlist/${playlistId}/tracks`,
         {
           method: "POST",
           headers: {

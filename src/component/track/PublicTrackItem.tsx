@@ -51,7 +51,7 @@ export default function PublicTrackItem({
       const method = localIsLiked ? "DELETE" : "POST";
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/${track.id}/like`,
+        `${baseUrl}/track/${track.id}/like`,
         {
           method,
         }

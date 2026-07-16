@@ -38,7 +38,7 @@ export default function AlbumList({
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${albumId}`,
+        `${baseUrl}/album/${albumId}`,
         {
           method: "DELETE",
           headers: {

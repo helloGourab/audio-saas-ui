@@ -21,7 +21,7 @@ export default function FollowerList({
     hasMore,
     fetchData,
   } = useCursorPagination<Follower>({
-    urlPath: `/api/artist/${artistId}/followers`,
+    urlPath: `/artist/${artistId}/followers`,
     limit: 20,
     dataKey: "followers",
   });

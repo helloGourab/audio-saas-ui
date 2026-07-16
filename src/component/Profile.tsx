@@ -34,7 +34,7 @@ const Profile = () => {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
       const response = await fetch(
-        `${baseUrl}/api/user`,
+        `${baseUrl}/user`,
         {
           method: "PATCH",
           headers: {
@@ -72,7 +72,7 @@ const Profile = () => {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
       const response = await fetch(
-        `${baseUrl}/api/user`,
+        `${baseUrl}/user`,
         {
           method: "DELETE",
           headers: {

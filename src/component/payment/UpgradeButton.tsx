@@ -37,7 +37,7 @@ export default function UpgradeButton({ className, showOnlyIfFree = false }: Upg
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/payment/portal`,
+        `${baseUrl}/payment/portal`,
         {
           method: "POST",
           headers: {

@@ -82,7 +82,7 @@ export default function GlobalSearch({ currentPlayingTrackId, onPlayTrack }: Glo
         }
 
         const response = await fetch(
-          `${baseUrl}/api/search?q=${encodeURIComponent(query)}`,
+          `${baseUrl}/search?q=${encodeURIComponent(query)}`,
           { headers }
         );
 

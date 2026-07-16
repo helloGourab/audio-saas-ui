@@ -33,7 +33,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}/api/user/`, {
+      const response = await fetch(`${baseUrl}/user/`, {
         headers: {
           Authorization: `Bearer ${token}`,
           "ngrok-skip-browser-warning": "true",

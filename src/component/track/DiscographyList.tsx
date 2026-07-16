@@ -26,7 +26,7 @@ export default function DiscographyList({
     hasMore,
     fetchData,
   } = useCursorPagination<Track>({
-    urlPath: `/api/track/artist/${artistId}`,
+    urlPath: `/track/artist/${artistId}`,
     limit: 10,
     dataKey: "tracks",
   });

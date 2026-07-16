@@ -2,8 +2,16 @@
 
 export const getApiBaseUrl = (): string => {
   const savedUrl = localStorage.getItem("API_BASE_URL");
-  if (savedUrl) return savedUrl;
-  return "https://subturriculated-unpublicly-shari.ngrok-free.dev";
+  const rawUrl =
+    savedUrl || "https://subturriculated-unpublicly-shari.ngrok-free.dev";
+  const trimmed = rawUrl.replace(/\/+$/, "");
+  if (trimmed.endsWith("/api/v1")) {
+    return trimmed;
+  }
+  if (trimmed.endsWith("/api")) {
+    return `${trimmed}/v1`;
+  }
+  return `${trimmed}/api/v1`;
 };
 
 export const setApiBaseUrl = (url: string) => {

@@ -31,7 +31,7 @@ export default function ArtistEditForm({
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist/${artistProfile.id}`,
+        `${baseUrl}/artist/${artistProfile.id}`,
         {
           method: "PATCH",
           headers: {

@@ -66,7 +66,7 @@ export default function ArtistProfileView({
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist/${profile.id}/following`
+        `${baseUrl}/artist/${profile.id}/following`
       );
 
       if (!response.ok) {
@@ -94,7 +94,7 @@ export default function ArtistProfileView({
       const method = isFollowing ? "DELETE" : "POST";
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist/${profile.id}/follow`,
+        `${baseUrl}/artist/${profile.id}/follow`,
         {
           method,
         }
@@ -119,7 +119,7 @@ export default function ArtistProfileView({
     setLoadingAlbumDetails(true);
     try {
       const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}/api/album/${albumId}`, {
+      const response = await fetch(`${baseUrl}/album/${albumId}`, {
         headers: {
           "ngrok-skip-browser-warning": "true",
         },

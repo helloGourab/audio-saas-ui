@@ -64,7 +64,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const baseUrl = getApiBaseUrl();
       await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/${trackIdToLog}/play`,
+        `${baseUrl}/track/${trackIdToLog}/play`,
         {
           method: "POST",
           headers: {

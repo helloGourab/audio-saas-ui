@@ -30,7 +30,7 @@ export default function ApiKeyManager() {
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/user/keys`,
+        `${baseUrl}/user/keys`,
         {
           method: "GET",
           headers: {
@@ -67,7 +67,7 @@ export default function ApiKeyManager() {
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/user/keys`,
+        `${baseUrl}/user/keys`,
         {
           method: "POST",
           headers: {
@@ -106,7 +106,7 @@ export default function ApiKeyManager() {
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/user/keys/${id}`,
+        `${baseUrl}/user/keys/${id}`,
         {
           method: "DELETE",
         }

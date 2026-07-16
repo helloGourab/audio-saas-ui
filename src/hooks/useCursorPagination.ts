@@ -4,7 +4,7 @@ import { getApiBaseUrl } from "../utils/api";
 import { getErrorMessage } from "../utils/getErrorMessage";
 
 interface UseCursorPaginationOptions {
-  urlPath: string; // e.g. "/api/playlist" or "/api/artist/:id/followers"
+  urlPath: string; // e.g. "/playlist" or "/artist/:id/followers"
   limit?: number;
   dataKey: string; // e.g. "data" or "followers"
   requireAuth?: boolean;

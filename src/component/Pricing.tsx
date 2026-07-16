@@ -87,7 +87,7 @@ export default function Pricing() {
         // Case 1: First-time subscriber or resubscribing (Stripe Checkout)
         const response = await authenticatedFetch(
           getAccessTokenSilently,
-          `${baseUrl}/api/payment/checkout`,
+          `${baseUrl}/payment/checkout`,
           {
             method: "POST",
             headers: {
@@ -108,7 +108,7 @@ export default function Pricing() {
         // Case 2: Active subscriber mutating plan (Stripe Customer Portal)
         const response = await authenticatedFetch(
           getAccessTokenSilently,
-          `${baseUrl}/api/payment/portal`,
+          `${baseUrl}/payment/portal`,
           {
             method: "POST",
             headers: {

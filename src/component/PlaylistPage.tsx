@@ -62,7 +62,7 @@ export default function PlaylistPage() {
         headers["Authorization"] = `Bearer ${token}`;
       }
 
-      const response = await fetch(`${baseUrl}/api/playlist/${id}`, {
+      const response = await fetch(`${baseUrl}/playlist/${id}`, {
         headers,
       });
       const data = await response.json();
@@ -113,7 +113,7 @@ export default function PlaylistPage() {
     try {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}/api/playlist/${playlist.id}`, {
+      const response = await fetch(`${baseUrl}/playlist/${playlist.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -155,7 +155,7 @@ export default function PlaylistPage() {
     try {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}/api/playlist/${playlist.id}`, {
+      const response = await fetch(`${baseUrl}/playlist/${playlist.id}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -180,7 +180,7 @@ export default function PlaylistPage() {
     try {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}/api/playlist/${playlist.id}/tracks/${trackId}`, {
+      const response = await fetch(`${baseUrl}/playlist/${playlist.id}/tracks/${trackId}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -216,7 +216,7 @@ export default function PlaylistPage() {
     try {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
-      const response = await fetch(`${baseUrl}/api/playlist/${playlist.id}`, {
+      const response = await fetch(`${baseUrl}/playlist/${playlist.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -249,7 +249,7 @@ export default function PlaylistPage() {
       const method = track.isLiked ? "DELETE" : "POST";
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/${track.id}/like`,
+        `${baseUrl}/track/${track.id}/like`,
         {
           method,
         }

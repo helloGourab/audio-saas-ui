@@ -63,7 +63,7 @@ export default function AlbumEdit({
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${albumId}`,
+        `${baseUrl}/album/${albumId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -116,7 +116,7 @@ export default function AlbumEdit({
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${album.id}`,
+        `${baseUrl}/album/${album.id}`,
         {
           method: "PATCH",
           headers: {
@@ -153,7 +153,7 @@ export default function AlbumEdit({
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${album.id}`,
+        `${baseUrl}/album/${album.id}`,
         {
           method: "PATCH",
           headers: {
@@ -195,7 +195,7 @@ export default function AlbumEdit({
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${album.id}`,
+        `${baseUrl}/album/${album.id}`,
         {
           method: "PATCH",
           headers: {
@@ -250,7 +250,7 @@ export default function AlbumEdit({
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${album.id}`,
+        `${baseUrl}/album/${album.id}`,
         {
           method: "PATCH",
           headers: {
@@ -294,7 +294,7 @@ export default function AlbumEdit({
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album/${album.id}/publish`,
+        `${baseUrl}/album/${album.id}/publish`,
         {
           method: "POST",
           headers: {

@@ -44,7 +44,7 @@ export default function ArtistSearch({
         }
       }
 
-      const response = await fetch(`${baseUrl}/api/artist/${searchQuery.trim()}`, {
+      const response = await fetch(`${baseUrl}/artist/${searchQuery.trim()}`, {
         headers,
       });
 
@@ -79,7 +79,7 @@ export default function ArtistSearch({
         }
       }
 
-      const response = await fetch(`${baseUrl}/api/artist/${profile.artistName}`, {
+      const response = await fetch(`${baseUrl}/artist/${profile.artistName}`, {
         headers,
       });
       if (response.ok) {

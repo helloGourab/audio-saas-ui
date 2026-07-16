@@ -29,7 +29,7 @@ export default function AlbumManager({ artistProfile }: AlbumManagerProps) {
     hasMore: hasMoreAlbums,
     fetchData: fetchAlbumsPagination,
   } = useCursorPagination<Album>({
-    urlPath: `/api/album/artist/${artistProfile.id}`,
+    urlPath: `/album/artist/${artistProfile.id}`,
     limit: 5,
     dataKey: "albums",
     requireAuth: true,
@@ -44,7 +44,7 @@ export default function AlbumManager({ artistProfile }: AlbumManagerProps) {
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/artist/${artistProfile.id}`
+        `${baseUrl}/track/artist/${artistProfile.id}`
       );
       if (response.ok) {
         const data = await response.json();

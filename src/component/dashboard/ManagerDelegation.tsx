@@ -49,7 +49,7 @@ export default function ManagerDelegation({ artistProfile }: ManagerDelegationPr
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist/${artistProfile.id}/managers`,
+        `${baseUrl}/artist/${artistProfile.id}/managers`,
         {
           method: "POST",
           headers: {
@@ -98,7 +98,7 @@ export default function ManagerDelegation({ artistProfile }: ManagerDelegationPr
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist/${artistProfile.id}/managers`
+        `${baseUrl}/artist/${artistProfile.id}/managers`
       );
 
       if (!response.ok) {
@@ -126,7 +126,7 @@ export default function ManagerDelegation({ artistProfile }: ManagerDelegationPr
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/artist/${artistProfile.id}/managers/${managerId}`,
+        `${baseUrl}/artist/${artistProfile.id}/managers/${managerId}`,
         {
           method: "DELETE",
         }

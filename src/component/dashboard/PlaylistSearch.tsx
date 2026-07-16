@@ -17,7 +17,7 @@ export default function PlaylistSearch() {
     hasMore,
     fetchData,
   } = useCursorPagination<Playlist>({
-    urlPath: "/api/playlist",
+    urlPath: "/playlist",
     limit: 10,
     dataKey: "data",
   });

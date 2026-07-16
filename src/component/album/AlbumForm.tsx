@@ -39,7 +39,7 @@ export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) 
 
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/album`,
+        `${baseUrl}/album`,
         {
           method: "POST",
           headers: {

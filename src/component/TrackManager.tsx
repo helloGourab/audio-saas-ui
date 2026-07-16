@@ -23,7 +23,7 @@ export default function TrackManager({
     hasMore,
     fetchData,
   } = useCursorPagination<Track>({
-    urlPath: `/api/track/artist/${artistProfile.id}/dashboard`,
+    urlPath: `/track/artist/${artistProfile.id}/dashboard`,
     limit: 10,
     dataKey: "tracks",
     requireAuth: true,

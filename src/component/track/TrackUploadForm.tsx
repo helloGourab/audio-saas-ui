@@ -62,7 +62,7 @@ export default function TrackUploadForm({
       // 1. Get presigned URL from API
       const presignResponse = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/upload-url`,
+        `${baseUrl}/track/upload-url`,
         {
           method: "POST",
           headers: {
@@ -103,7 +103,7 @@ export default function TrackUploadForm({
       // 3. Register track with backend
       const createResponse = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track`,
+        `${baseUrl}/track`,
         {
           method: "POST",
           headers: {

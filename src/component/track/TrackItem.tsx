@@ -62,7 +62,7 @@ export default function TrackItem({
       const method = localIsLiked ? "DELETE" : "POST";
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/${track.id}/like`,
+        `${baseUrl}/track/${track.id}/like`,
         {
           method,
         }
@@ -87,7 +87,7 @@ export default function TrackItem({
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/${track.id}`,
+        `${baseUrl}/track/${track.id}`,
         {
           method: "DELETE",
         }
@@ -107,7 +107,7 @@ export default function TrackItem({
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/track/${track.id}`,
+        `${baseUrl}/track/${track.id}`,
         {
           method: "PATCH",
           headers: {

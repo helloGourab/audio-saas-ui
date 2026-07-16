@@ -40,7 +40,7 @@ export default function PlaylistManager() {
       const baseUrl = getApiBaseUrl();
       const response = await authenticatedFetch(
         getAccessTokenSilently,
-        `${baseUrl}/api/playlist`,
+        `${baseUrl}/playlist`,
         {
           method: "POST",
           headers: {

@@ -1,10 +1,22 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+} from "react";
 import Hls from "hls.js";
 import { useAuth0 } from "@auth0/auth0-react";
 import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { getApiBaseUrl } from "../utils/api";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import type { Track } from "../types/track";
+
+export interface AudioQuality {
+  index: number; // -1 for Auto, or 0, 1, 2 for specific bitrate levels
+  bitrate: number;
+  label: string;
+}
 
 interface PlayerContextType {
   currentTrack: Track | null;
@@ -13,6 +25,8 @@ interface PlayerContextType {
   duration: number;
   volume: number;
   isMuted: boolean;
+  audioQualities: AudioQuality[];
+  currentQualityIndex: number;
   playTrack: (track: Track) => void;
   pauseTrack: () => void;
   resumeTrack: () => void;
@@ -20,10 +34,21 @@ interface PlayerContextType {
   seek: (time: number) => void;
   setVolume: (vol: number) => void;
   setIsMuted: (muted: boolean) => void;
+  setAudioQuality: (qualityIndex: number) => void;
   clearTrack: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
+
+// Helper to reliably check for .m3u8 even if presigned query params exist
+const isHlsUrl = (url: string): boolean => {
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname.endsWith(".m3u8");
+  } catch {
+    return url.includes(".m3u8");
+  }
+};
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, getAccessTokenSilently } = useAuth0();
@@ -36,6 +61,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.7);
   const [isMuted, setIsMuted] = useState(false);
+
+  // Audio Quality state for Adaptive Bitrate (ABR)
+  const [audioQualities, setAudioQualities] = useState<AudioQuality[]>([]);
+  const [currentQualityIndex, setCurrentQualityIndex] = useState<number>(-1); // -1 = Auto ABR
 
   // Play tracking references
   const playStartRef = useRef<number | null>(null);
@@ -73,11 +102,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             durationPlayedSeconds: playSeconds,
           }),
-        }
+        },
       );
-      console.log(`Logged global play metric: ${playSeconds}s for ${trackIdToLog}`);
+      console.log(
+        `Logged global play metric: ${playSeconds}s for ${trackIdToLog}`,
+      );
     } catch (error: unknown) {
-      console.error("Failed to log global play metric:", getErrorMessage(error));
+      console.error(
+        "Failed to log global play metric:",
+        getErrorMessage(error),
+      );
     }
   };
 
@@ -130,7 +164,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isAuthenticated]);
 
-  // 3. Handle track loading side-effects
+  // 3. Handle track loading side-effects and HLS Adaptive Bitrate engine setup
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -145,6 +179,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     // Update track ref
     currentTrackIdRef.current = currentTrack?.id || null;
 
+    // Reset quality levels
+    setAudioQualities([]);
+    setCurrentQualityIndex(-1);
+
     if (!currentTrack) {
       audio.src = "";
       if (hlsRef.current) {
@@ -157,32 +195,103 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Clean up Hls
+    // Clean up active HLS instance
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
     }
 
     const src = currentTrack.audioUrl;
+    const isHls = isHlsUrl(src);
 
-    if (Hls.isSupported() && src.endsWith(".m3u8")) {
-      const hls = new Hls();
+    if (isHls && Hls.isSupported()) {
+      // Initialize Hls.js with optimal Audio-only buffering config
+      const hls = new Hls({
+        maxBufferLength: 30, // 30 seconds buffer
+        maxMaxBufferLength: 60,
+        enableWorker: true,
+      });
+
       hls.loadSource(src);
       hls.attachMedia(audio);
       hlsRef.current = hls;
 
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      // Extract quality levels once master manifest is parsed
+      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        const levels: AudioQuality[] = data.levels.map((level, index) => ({
+          index,
+          bitrate: level.bitrate,
+          label: `${Math.round(level.bitrate / 1000)} kbps`,
+        }));
+        setAudioQualities(levels);
+
         audio
           .play()
           .catch((err) => console.log("HLS autoplay prevented:", err));
       });
-    } else {
+
+      // Handle stream errors gracefully
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (!data.fatal) return;
+
+        switch (data.type) {
+          case Hls.ErrorTypes.NETWORK_ERROR:
+            if (
+              data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR ||
+              data.details === Hls.ErrorDetails.MANIFEST_LOAD_TIMEOUT ||
+              data.details === Hls.ErrorDetails.LEVEL_LOAD_ERROR
+            ) {
+              // URL is wrong/unreachable (e.g. 403/404) — retrying won't fix this
+              console.error(
+                "HLS manifest/level unreachable, not retrying:",
+                data,
+              );
+              hls.destroy();
+              hlsRef.current = null;
+            } else {
+              console.warn("HLS fatal network error, attempting recovery...");
+              hls.startLoad();
+            }
+            break;
+          case Hls.ErrorTypes.MEDIA_ERROR:
+            console.warn("HLS fatal media error, recovering...");
+            hls.recoverMediaError();
+            break;
+          default:
+            console.error("Unrecoverable HLS error:", data);
+            hls.destroy();
+            hlsRef.current = null;
+            break;
+        }
+      });
+    } else if (isHls && audio.canPlayType("application/vnd.apple.mpegurl")) {
+      // Native Safari HLS support
       audio.src = src;
       audio
         .play()
-        .catch((err) => console.log("Native autoplay prevented:", err));
+        .catch((err) => console.log("Safari native autoplay prevented:", err));
+    } else {
+      // Fallback for standard audio files (MP3/WAV/AAC)
+      audio.src = src;
+      audio
+        .play()
+        .catch((err) => console.log("Native audio autoplay prevented:", err));
     }
+
+    return () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
   }, [currentTrack]);
+
+  // Dynamic Audio Quality Selector (-1 = Auto ABR, 0/1/2 = Fixed Rung)
+  const setAudioQuality = (qualityIndex: number) => {
+    if (!hlsRef.current) return;
+    hlsRef.current.currentLevel = qualityIndex; // -1 enables automatic ABR switching
+    setCurrentQualityIndex(qualityIndex);
+  };
 
   // Player control actions
   const playTrack = (track: Track) => {
@@ -212,7 +321,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const resumeTrack = () => {
     if (audioRef.current && currentTrack) {
-      audioRef.current.play().catch((err) => console.error("Resume failed:", err));
+      audioRef.current
+        .play()
+        .catch((err) => console.error("Resume failed:", err));
     }
   };
 
@@ -244,6 +355,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         duration,
         volume,
         isMuted,
+        audioQualities,
+        currentQualityIndex,
         playTrack,
         pauseTrack,
         resumeTrack,
@@ -251,6 +364,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         seek,
         setVolume,
         setIsMuted,
+        setAudioQuality,
         clearTrack,
       }}
     >

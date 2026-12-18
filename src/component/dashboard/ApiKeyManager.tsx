@@ -18,7 +18,8 @@ export default function ApiKeyManager() {
   const [newKeyName, setNewKeyName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+  const [setupUrlLoading, setSetupUrlLoading] = useState(false);
+
   // State for one-time key generated modal
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -36,7 +37,7 @@ export default function ApiKeyManager() {
           headers: {
             "ngrok-skip-browser-warning": "true",
           },
-        }
+        },
       );
 
       const data = await response.json();
@@ -74,13 +75,18 @@ export default function ApiKeyManager() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ name: newKeyName }),
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to create API key");
+        // Pass response status along so the UI knows if it was a 402 Payment Required
+        const err = new Error(
+          data.error || "Failed to create API key",
+        ) as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
 
       setGeneratedKey(data.rawKey);
@@ -92,9 +98,35 @@ export default function ApiKeyManager() {
     }
   };
 
+  const handleSetupCheckout = async () => {
+    setSetupUrlLoading(true);
+    try {
+      const baseUrl = getApiBaseUrl();
+      const response = await authenticatedFetch(
+        getAccessTokenSilently,
+        `${baseUrl}/payment/setup-checkout`,
+        {
+          method: "POST",
+        },
+      );
+
+      const data = await response.json();
+      if (!response.ok || !data.url) {
+        throw new Error(data.error || "Failed to initialize payment setup");
+      }
+
+      // Redirect user directly to Stripe $0 Setup Checkout
+      window.location.href = data.url;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSetupUrlLoading(false);
+    }
+  };
+
   const handleRevokeKey = async (id: string, name: string) => {
     const confirmed = window.confirm(
-      `Are you sure you want to revoke "${name}"? Any applications using this API key will immediately lose access.`
+      `Are you sure you want to revoke "${name}"? Any applications using this API key will immediately lose access.`,
     );
 
     if (!confirmed) return;
@@ -109,7 +141,7 @@ export default function ApiKeyManager() {
         `${baseUrl}/user/keys/${id}`,
         {
           method: "DELETE",
-        }
+        },
       );
 
       if (!response.ok) {
@@ -164,24 +196,47 @@ export default function ApiKeyManager() {
       </form>
 
       {/* Errors Banner */}
+      {/* Errors Banner with Conditional Payment Button */}
       {error && (
-        <div className="bg-red-950/20 border border-red-900/40 p-3.5 rounded-xl text-red-400 text-center text-xs font-semibold leading-relaxed animate-fade-in">
-          {error}
+        <div className="bg-red-950/30 border border-red-900/50 p-4 rounded-xl text-red-400 text-xs font-semibold leading-relaxed animate-fade-in flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="text-center sm:text-left flex-1">{error}</span>
+
+          {(error.toLowerCase().includes("payment") ||
+            error.toLowerCase().includes("checkout") ||
+            error.toLowerCase().includes("card")) && (
+            <button
+              type="button"
+              onClick={handleSetupCheckout}
+              disabled={setupUrlLoading}
+              className="bg-spotify-green hover:bg-spotify-green-hover text-black font-extrabold px-4 py-2 rounded-full transition-all duration-200 text-[11px] uppercase tracking-wider cursor-pointer whitespace-nowrap hover:scale-[1.03] active:scale-97 disabled:opacity-50 shadow-spotify-medium"
+            >
+              {setupUrlLoading ? "Redirecting..." : "Add Payment Method"}
+            </button>
+          )}
         </div>
       )}
 
       {/* Keys List */}
       <div className="bg-spotify-mid-dark border border-spotify-border/40 rounded-xl overflow-hidden shadow-spotify-medium">
         {loading && keys.length === 0 ? (
-          <p className="text-spotify-text-muted text-center text-xs font-bold uppercase tracking-widest py-8 animate-pulse">Loading API keys...</p>
+          <p className="text-spotify-text-muted text-center text-xs font-bold uppercase tracking-widest py-8 animate-pulse">
+            Loading API keys...
+          </p>
         ) : keys.length === 0 ? (
-          <p className="text-spotify-text-muted text-center text-xs font-semibold italic py-8">No API credentials generated yet.</p>
+          <p className="text-spotify-text-muted text-center text-xs font-semibold italic py-8">
+            No API credentials generated yet.
+          </p>
         ) : (
           <div className="divide-y divide-spotify-border/60">
             {keys.map((key) => (
-              <div key={key.id} className="p-4 flex justify-between items-center gap-4 hover:bg-spotify-surface-hover/20 transition duration-150">
+              <div
+                key={key.id}
+                className="p-4 flex justify-between items-center gap-4 hover:bg-spotify-surface-hover/20 transition duration-150"
+              >
                 <div className="min-w-0">
-                  <p className="text-sm font-extrabold text-white truncate">{key.name}</p>
+                  <p className="text-sm font-extrabold text-white truncate">
+                    {key.name}
+                  </p>
                   <p className="text-[10px] text-spotify-text-muted font-bold mt-0.5">
                     Created on {new Date(key.createdAt).toLocaleDateString()}
                   </p>
@@ -219,8 +274,12 @@ export default function ApiKeyManager() {
             >
               <div className="flex justify-between items-start">
                 <div>
-                  <h3 className="text-lg font-black text-white tracking-tight">API Key Generated</h3>
-                  <p className="text-xs text-spotify-text-muted mt-1 font-semibold">Copy this key now. You will not be able to view it again.</p>
+                  <h3 className="text-lg font-black text-white tracking-tight">
+                    API Key Generated
+                  </h3>
+                  <p className="text-xs text-spotify-text-muted mt-1 font-semibold">
+                    Copy this key now. You will not be able to view it again.
+                  </p>
                 </div>
                 <button
                   onClick={() => setGeneratedKey(null)}
@@ -232,8 +291,15 @@ export default function ApiKeyManager() {
 
               {/* Warning Alert Banner */}
               <div className="bg-spotify-green/10 border border-spotify-green/20 text-spotify-green p-4 rounded-xl text-xs leading-relaxed font-bold uppercase tracking-wider flex items-start gap-2.5">
-                <Warning size={18} weight="fill" className="flex-shrink-0 mt-0.5" />
-                <span>Save this key immediately! Once closed, this raw key is permanently hidden.</span>
+                <Warning
+                  size={18}
+                  weight="fill"
+                  className="flex-shrink-0 mt-0.5"
+                />
+                <span>
+                  Save this key immediately! Once closed, this raw key is
+                  permanently hidden.
+                </span>
               </div>
 
               {/* Copy Field */}

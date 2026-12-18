@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { authenticatedFetch } from "../../utils/authenticatedFetch";
 import { getApiBaseUrl } from "../../utils/api";
 import { getErrorMessage } from "../../utils/getErrorMessage";
-import type { Track, PublicArtistProfile } from "../../types/track";
+import Artwork from "../landing/Artwork";
+import type { Album, Track, PublicArtistProfile } from "../../types/track";
 import FollowerList from "./FollowerList";
 import PublicTrackItem from "../track/PublicTrackItem";
 import DiscographyList from "../track/DiscographyList";
@@ -17,10 +18,12 @@ import {
   Disc,
   MusicNotes,
   X,
-  Play
+  Play,
+  Pause
 } from "@phosphor-icons/react";
 
 interface ArtistProfileViewProps {
+  landing?: boolean;
   profile: PublicArtistProfile;
   currentPlayingTrackId?: string;
   onPlayTrack: (track: Track) => void;
@@ -28,6 +31,7 @@ interface ArtistProfileViewProps {
 }
 
 export default function ArtistProfileView({
+  landing,
   profile,
   currentPlayingTrackId,
   onPlayTrack,
@@ -48,8 +52,14 @@ export default function ArtistProfileView({
 
   // Public Album details state
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
-  const [selectedAlbum, setSelectedAlbum] = useState<any | null>(null);
+  const [selectedAlbum, setSelectedAlbum] = useState<Album | null>(null);
   const [loadingAlbumDetails, setLoadingAlbumDetails] = useState(false);
+
+  const albumRequest = useRef<AbortController | null>(null);
+  const albumDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (landing && selectedAlbumId) albumDialog.current?.showModal();
+  }, [landing, selectedAlbumId]);
 
   // Discography list state
   const [viewDiscography, setViewDiscography] = useState(false);
@@ -115,11 +125,15 @@ export default function ArtistProfileView({
   };
 
   const handleViewAlbumDetails = async (albumId: string) => {
+    albumRequest.current?.abort();
+    const request = new AbortController();
+    albumRequest.current = request;
     setSelectedAlbumId(albumId);
     setLoadingAlbumDetails(true);
     try {
       const baseUrl = getApiBaseUrl();
       const response = await fetch(`${baseUrl}/album/${albumId}`, {
+        signal: request.signal,
         headers: {
           "ngrok-skip-browser-warning": "true",
         },
@@ -132,12 +146,149 @@ export default function ArtistProfileView({
       const data = await response.json();
       setSelectedAlbum(data);
     } catch (err: unknown) {
+      if (request.signal.aborted) return;
       alert(getErrorMessage(err));
       setSelectedAlbumId(null);
     } finally {
-      setLoadingAlbumDetails(false);
+      if (!request.signal.aborted) setLoadingAlbumDetails(false);
     }
   };
+
+  if (landing) {
+    const { artistName, albums, tracks, _count } = profile;
+    const closeAlbum = () => {
+      albumRequest.current?.abort();
+      albumDialog.current?.close();
+      setSelectedAlbumId(null);
+      setSelectedAlbum(null);
+    };
+    const heading = "mb-3 text-xl font-extrabold tracking-tight";
+    const trackProps = { landing, profile, currentPlayingTrackId, onPlayTrack, onLikeToggle: onProfileChanged };
+
+    return (
+      <div className="space-y-8">
+        <section className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 md:gap-x-6">
+          <Artwork artist name={artistName} src={profile.avatarUrl || profile.profileImageUrl} className="sm:row-span-2 size-16 rounded-full text-2xl sm:size-32 sm:text-5xl" />
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="min-w-0 text-3xl font-extrabold tracking-tight wrap-anywhere sm:text-5xl">
+              {artistName}
+              {profile.verified && <ShieldCheck aria-label="Verified artist" className="ms-2 inline text-spotify-green" weight="fill" size={22} />}
+            </h2>
+            <button
+              onClick={handleFollowToggle}
+              disabled={followingLoading || toggleLoading}
+              className="cursor-pointer rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black hover:bg-spotify-text-highlight disabled:opacity-60"
+            >
+              {isFollowing ? "Unfollow" : "Follow"}
+            </button>
+          </div>
+          <div className="col-span-full space-y-2 sm:col-start-2">
+            {profile.bio && <p className="max-w-prose text-sm leading-relaxed text-spotify-text-highlight wrap-anywhere">{profile.bio}</p>}
+            <div className="flex flex-wrap items-center gap-x-4 text-sm text-spotify-text-muted tabular-nums">
+              <button
+                aria-expanded={showFollowers}
+                onClick={() => setShowFollowers(!showFollowers)}
+                className="flex cursor-pointer items-center gap-1 py-2 font-semibold text-white hover:text-spotify-green"
+              >
+                {_count.followers} {_count.followers === 1 ? "follower" : "followers"}
+                {showFollowers ? <CaretUp /> : <CaretDown />}
+              </button>
+              <span>{_count.tracks} {_count.tracks === 1 ? "track" : "tracks"}</span>
+              <span>{_count.albums} {_count.albums === 1 ? "album" : "albums"}</span>
+            </div>
+            {showFollowers && <FollowerList artistId={profile.id} refreshTrigger={refreshFollowersTrigger} />}
+          </div>
+        </section>
+
+        <section>
+          <h3 className={heading}>Tracks</h3>
+          {viewDiscography ? (
+            <DiscographyList
+              artistId={profile.id}
+              landingProfile={profile}
+              currentPlayingTrackId={currentPlayingTrackId}
+              onPlayTrack={onPlayTrack}
+              onLikeToggle={onProfileChanged}
+              onCollapse={() => setViewDiscography(false)}
+            />
+          ) : (
+            <>
+              {tracks.map(track => <PublicTrackItem key={track.id} track={track} {...trackProps} />)}
+              {!tracks.length && <p className="text-sm text-spotify-text-muted">No tracks yet.</p>}
+              {_count.tracks > tracks.length && (
+                <button className="mt-3 cursor-pointer rounded-full bg-white/10 px-5 py-3 text-sm font-bold hover:bg-white/15" onClick={() => setViewDiscography(true)}>
+                  View full discography
+                </button>
+              )}
+            </>
+          )}
+        </section>
+
+        {albums.length > 0 && (
+          <section>
+            <h3 className={heading}>Albums</h3>
+            <div className="sleeve-grid">
+              {albums.map(album => (
+                <button
+                  key={album.id}
+                  className="min-w-0 cursor-pointer text-start hover:text-spotify-green"
+                  onClick={() => handleViewAlbumDetails(album.id)}
+                >
+                  <Artwork src={album.coverArtUrl} name={album.title} className="w-full rounded-xl" />
+                  <strong>{album.title}</strong>
+                  <small>
+                    {album.releaseDate ? new Date(album.releaseDate).getFullYear() : artistName}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {selectedAlbumId && (
+          <dialog
+            ref={albumDialog}
+            onCancel={closeAlbum}
+            onClick={e => { if (e.target === e.currentTarget) closeAlbum(); }}
+            aria-label="Album details"
+            className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-spotify-surface text-white shadow-spotify-heavy backdrop:bg-black/80"
+          >
+            <div className="p-4 sm:p-6">
+              <div className="mb-4 flex items-center gap-3">
+                {loadingAlbumDetails ? (
+                  <p role="status" className="flex-1 text-sm">Loading album…</p>
+                ) : selectedAlbum && (
+                  <>
+                    <Artwork src={selectedAlbum.coverArtUrl} name={selectedAlbum.title} className="size-16 shrink-0 rounded-md" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-xl font-bold wrap-anywhere">{selectedAlbum.title}</h3>
+                      <p className="truncate text-sm text-spotify-text-muted">{artistName}</p>
+                    </div>
+                  </>
+                )}
+                <button aria-label="Close album" onClick={closeAlbum} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/10">
+                  <X size={20} />
+                </button>
+              </div>
+              {selectedAlbum?.tracks?.map(track => (
+                <button
+                  key={track.id}
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-md p-3 text-sm hover:bg-white/5 ${currentPlayingTrackId === track.id ? "text-spotify-green" : ""}`}
+                  onClick={() => onPlayTrack({ ...track, artistName, coverArtUrl: selectedAlbum.coverArtUrl ?? track.coverArtUrl })}
+                  aria-label={`${currentPlayingTrackId === track.id ? "Pause" : "Play"} ${track.title}`}
+                >
+                  {currentPlayingTrackId === track.id ? <Pause weight="fill" /> : <Play weight="fill" />}
+                  <span className="min-w-0 flex-1 truncate text-start font-semibold">{track.title}</span>
+                  <span className="tabular-nums">{Math.floor(track.durationSeconds / 60)}:{String(Math.floor(track.durationSeconds % 60)).padStart(2, "0")}</span>
+                </button>
+              ))}
+              {selectedAlbum && !selectedAlbum.tracks?.length && <p className="text-sm text-spotify-text-muted">No tracks yet.</p>}
+            </div>
+          </dialog>
+        )}
+      </div>
+    );
+  }
 
   // Picsum avatar placeholder
   const artistAvatar = `https://picsum.photos/seed/${profile.id}/300/300`;

@@ -10,13 +10,15 @@ import { useAuthWall } from "../../context/AuthWallContext";
 
 interface AddToPlaylistDropdownProps {
   trackId: string;
+  landing?: boolean;
 }
 
-export default function AddToPlaylistDropdown({ trackId }: AddToPlaylistDropdownProps) {
+export default function AddToPlaylistDropdown({ trackId, landing }: AddToPlaylistDropdownProps) {
   const { isAuthenticated, getAccessTokenSilently } = useAuth0();
   const { dbUser, refreshUser } = useUser();
   const { triggerAuthWall } = useAuthWall();
 
+  const [above, setAbove] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [loadingPlaylistId, setLoadingPlaylistId] = useState<string | null>(null);
   const [successPlaylistId, setSuccessPlaylistId] = useState<string | null>(null);
@@ -46,6 +48,10 @@ export default function AddToPlaylistDropdown({ trackId }: AddToPlaylistDropdown
     if (!isAuthenticated) {
       triggerAuthWall("Create a playlist and collect your favorite sounds in one place.");
       return;
+    }
+    if (landing) {
+      const { top, bottom } = e.currentTarget.getBoundingClientRect();
+      setAbove(top > window.innerHeight - bottom - 128);
     }
     setIsOpen(!isOpen);
     setError(null);
@@ -103,25 +109,33 @@ export default function AddToPlaylistDropdown({ trackId }: AddToPlaylistDropdown
   };
 
   return (
-    <div className="relative inline-block text-left font-spotify-ui" ref={dropdownRef}>
+    <div className="relative inline-block text-left font-spotify-ui" ref={dropdownRef}
+      onKeyDown={e => {
+        if (landing && e.key === "Escape") {
+          setIsOpen(false);
+          dropdownRef.current?.querySelector("button")?.focus();
+        }
+      }}
+    >
       <button
         onClick={handleToggle}
         aria-label="Add to playlist"
         title="Add to Playlist"
-        className="w-7 h-7 rounded-full bg-spotify-mid-dark hover:bg-spotify-surface-hover text-spotify-text-muted hover:text-white border border-spotify-border/40 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        aria-expanded={isOpen}
+        className={landing ? "size-10 rounded-full hover:bg-white/5 hover:text-white grid place-items-center cursor-pointer" : "w-7 h-7 rounded-full bg-spotify-mid-dark hover:bg-spotify-surface-hover text-spotify-text-muted hover:text-white border border-spotify-border/40 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"}
       >
-        <Plus size={14} weight="bold" />
+        <Plus size={landing ? 19 : 14} weight="bold" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 rounded-xl bg-spotify-surface border border-spotify-border shadow-spotify-heavy z-50 py-2 overflow-hidden animate-fade-in select-none">
+        <div className={`absolute end-0 ${landing && above ? "bottom-full mb-2" : "mt-2"} w-56 rounded-xl bg-spotify-surface border border-spotify-border shadow-spotify-heavy z-50 py-2 overflow-hidden animate-fade-in select-none`}>
           <div className="px-3.5 py-1.5 border-b border-spotify-border/40">
             <span className="text-[9px] font-black text-spotify-text-muted uppercase tracking-widest block">
               Add to Playlist
             </span>
           </div>
 
-          <div className="max-h-48 overflow-y-auto mt-1">
+          <div className="max-h-48 overflow-y-auto overscroll-contain mt-1">
             {!dbUser?.playlists || dbUser.playlists.length === 0 ? (
               <p className="text-xs text-spotify-text-muted font-semibold italic p-3 text-center">
                 No playlists found. Create one in your dashboard.

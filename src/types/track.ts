@@ -1,4 +1,8 @@
 export interface Track {
+  artistName?: string;
+  coverArtUrl?: string | null;
+  artist?: { artistName: string } | null;
+  album?: { coverArtUrl: string | null } | null;
   id: string;
   artistId: string;
   albumId: string | null;
@@ -32,7 +36,9 @@ export interface PublicArtistProfile {
   bio: string | null;
   verified: boolean;
   createdAt: string;
-  albums: any[];
+  albums: Album[];
+  avatarUrl?: string | null;
+  profileImageUrl?: string | null;
   tracks: Track[];
   _count: {
     followers: number;

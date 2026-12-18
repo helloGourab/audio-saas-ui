@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useCursorPagination } from "../../hooks/useCursorPagination";
 import PublicTrackItem from "./PublicTrackItem";
-import type { Track } from "../../types/track";
+import type { Track, PublicArtistProfile } from "../../types/track";
 
 interface DiscographyListProps {
   artistId: string;
+  landingProfile?: PublicArtistProfile;
   currentPlayingTrackId?: string;
   onPlayTrack: (track: Track) => void;
   onLikeToggle: () => void;
@@ -13,6 +14,7 @@ interface DiscographyListProps {
 
 export default function DiscographyList({
   artistId,
+  landingProfile,
   currentPlayingTrackId,
   onPlayTrack,
   onLikeToggle,
@@ -42,14 +44,17 @@ export default function DiscographyList({
       ) : error ? (
         <div className="p-3 bg-red-900/20 border border-red-900/40 rounded-lg text-xs text-red-400">
           Error loading discography: {error}
+          {landingProfile && <button onClick={() => fetchData(false)} className="ms-2 p-2 text-white underline">Retry</button>}
         </div>
       ) : tracks.length === 0 ? (
         <p className="text-gray-500 italic text-center py-8">No tracks found in the discography catalog.</p>
       ) : (
-        <div className="space-y-3">
+        <div className={landingProfile ? "" : "space-y-3"}>
           {tracks.map((track) => (
             <PublicTrackItem
               key={track.id}
+              landing={!!landingProfile}
+              profile={landingProfile}
               track={track}
               currentPlayingTrackId={currentPlayingTrackId}
               onPlayTrack={onPlayTrack}
@@ -71,7 +76,7 @@ export default function DiscographyList({
                 type="button"
                 onClick={() => fetchData(true)}
                 disabled={loadingMore}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-lg transition text-xs shadow-md"
+                className={landingProfile ? "cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-bold text-black disabled:opacity-50" : "bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-lg transition text-xs shadow-md"}
               >
                 {loadingMore ? "Loading..." : "Load More Tracks"}
               </button>

@@ -1,6 +1,7 @@
 import React from "react";
 import {
   BrowserRouter as Router,
+  useMatch,
   Route,
   Routes,
   Navigate,
@@ -40,6 +41,12 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   return <>{children}</>;
 };
+
+function RoutePlayer() {
+  const home = useMatch("/");
+  const pricing = useMatch("/pricing");
+  return <AudioPlayer landing={!!home || !!pricing} />;
+}
 
 function App() {
   return (
@@ -84,7 +91,7 @@ function App() {
                 />
               </Routes>
               
-              <AudioPlayer />
+              <RoutePlayer />
             </div>
           </PlayerProvider>
         </AuthWallProvider>

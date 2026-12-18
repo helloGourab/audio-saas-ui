@@ -1,0 +1,100 @@
+.landing-dock {
+  --edge: clamp(12px, 3vw, 24px);
+  position: fixed;
+  z-index: 40;
+  inset-inline: var(--edge);
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  margin-inline: auto;
+  max-width: 1280px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(110deg, #222, #191919);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px #ffffff17, 0 4px 12px #0004, 0 16px 40px #0006;
+}
+
+.dock-record {
+  width: 40px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background:
+    radial-gradient(circle, #141414 5%, var(--color-spotify-green) 6% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 1px, #0007 1px 2px),
+    conic-gradient(#090909, #777 14%, #111 24%, #080808 48%, #777 64%, #101010 74%, #090909);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ffffff38, 0 2px 6px #0008;
+}
+
+.dock-volume,
+.dock-transport {
+  display: flex;
+  align-items: center;
+}
+
+.dock-volume {
+  grid-column: -2;
+  grid-row: 1;
+  justify-content: end;
+}
+
+.dock-transport {
+  grid-column: 1 / -1;
+  gap: 12px;
+}
+
+.landing-dock button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background-color 180ms ease-out;
+}
+
+.landing-dock :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.landing-dock input {
+  appearance: none;
+  height: 32px;
+  cursor: pointer;
+  accent-color: var(--color-spotify-green);
+  background:
+    linear-gradient(var(--color-spotify-green) 0 0) left center no-repeat,
+    linear-gradient(#808080 0 0) left center no-repeat;
+}
+
+.landing-dock input::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+@media (min-width: 48rem) {
+  .landing-dock {
+    &:has(.dock-transport) { grid-template-columns: minmax(0, 1fr) 40% minmax(0, 1fr); }
+    padding-inline: 20px 24px;
+    min-height: 88px;
+    gap: 16px;
+  }
+
+  .dock-transport {
+    grid-column: 2;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .dock-record { width: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-dock button { transition: none; }
+}

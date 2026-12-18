@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
+import "./landing/landing.css";
+import "./Pricing.css";
 import Navbar from "./Navbar";
 import { useUser } from "../context/UserContext";
 import { authenticatedFetch } from "../utils/authenticatedFetch";
@@ -31,12 +33,12 @@ export default function Pricing() {
       name: "Free",
       price: "$0",
       period: "/ month",
-      description: "Get started with basic audio features.",
+      description: "Start with the basics.",
       benefits: [
-        "Max Playlists: 3 playlists",
-        "Max Tracks per Playlist: 15 tracks",
-        "Playlist Privacy: Public only",
-        "Max Managers per Artist: 1 manager",
+        "3 playlists",
+        "15 tracks per playlist",
+        "Public playlists only",
+        "1 manager per artist",
       ],
       buttonText: "Downgrade to Free",
     },
@@ -45,12 +47,12 @@ export default function Pricing() {
       name: "Lite",
       price: "$5",
       period: "/ month",
-      description: "Perfect for growing creators.",
+      description: "For growing creators.",
       benefits: [
-        "Max Playlists: 20 playlists",
-        "Max Tracks per Playlist: 100 tracks",
-        "Playlist Privacy: Public or Private",
-        "Max Managers per Artist: 2 managers",
+        "20 playlists",
+        "100 tracks per playlist",
+        "Public and private playlists",
+        "2 managers per artist",
       ],
       buttonText: "Choose Lite",
     },
@@ -61,10 +63,10 @@ export default function Pricing() {
       period: "/ month",
       description: "For professional producers.",
       benefits: [
-        "Max Playlists: Unlimited",
-        "Max Tracks per Playlist: Unlimited",
-        "Playlist Privacy: Public or Private",
-        "Max Managers per Artist: 5 managers",
+        "Unlimited playlists",
+        "Unlimited tracks per playlist",
+        "Public and private playlists",
+        "5 managers per artist",
       ],
       buttonText: "Choose Pro",
     },
@@ -138,86 +140,80 @@ export default function Pricing() {
   };
 
   return (
-    <div className="min-h-screen bg-spotify-black text-spotify-text-base pb-36 font-spotify-ui select-none">
-      <Navbar backPath="/dashboard" breadcrumbs={[{ label: "Pricing Tiers" }]} />
+    <div className="landing pricing">
+      <div className="sleeve">
+        <Navbar landing />
+        <main className="mx-auto max-w-[1100px] pt-[clamp(1rem,4svh,5rem)] pb-40 md:pb-36">
+          <header className="mb-8 text-center sm:mb-11">
+            <h1 className="text-[clamp(2rem,5vw,4.5rem)] leading-[1.1] font-extrabold tracking-[-0.06em]">
+              Choose your <span className="text-spotify-green">plan.</span>
+            </h1>
+            <p className="mt-4 text-sm text-spotify-text-highlight sm:text-base">
+              Upgrade or downgrade anytime.
+            </p>
+          </header>
 
-      <div className="max-w-4xl mx-auto px-6 pt-6">
-        <div className="text-center space-y-3 mb-12">
-          <h1 className="text-3xl md:text-4xl font-black text-white tracking-tighter">Choose Your Plan</h1>
-          <p className="text-xs font-bold text-spotify-text-muted max-w-sm mx-auto leading-relaxed uppercase tracking-wider">
-            Select the tier that fits your music needs. Upgrade or downgrade anytime.
-          </p>
-        </div>
+          {error && (
+            <p role="alert" className="mx-auto mb-6 max-w-lg rounded-xl bg-red-950/50 p-4 text-center text-sm text-red-200">
+              {error}
+            </p>
+          )}
 
-        {error && (
-          <div className="mb-8 p-3.5 rounded-xl text-xs font-semibold border border-red-900/40 bg-red-950/20 text-red-400 text-center max-w-md mx-auto animate-fade-in">
-            {error}
-          </div>
-        )}
+          <div className="mx-auto grid max-w-md gap-4 md:max-w-none md:grid-cols-3 lg:gap-6">
+            {plans.map((plan, index) => {
+              const isCurrent = plan.id === currentTier;
+              const isLoading = loadingPlan === plan.id;
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          {plans.map((plan) => {
-            const isCurrent = plan.id === currentTier;
-            const isLoading = loadingPlan === plan.id;
-
-            return (
-              <div
-                key={plan.id}
-                className={`flex flex-col bg-spotify-surface rounded-2xl p-6 shadow-spotify-heavy relative overflow-hidden border transition-all duration-300 ${
-                  isCurrent
-                    ? "border-spotify-green ring-1 ring-spotify-green/20 scale-[1.02]"
-                    : "border-spotify-border/40 hover:border-spotify-border hover:scale-[1.01]"
-                }`}
-              >
-                {isCurrent && (
-                  <span className="absolute top-4 right-4 bg-spotify-green/10 text-spotify-green text-[9px] font-black px-2.5 py-1 rounded-full border border-spotify-green/20 uppercase tracking-widest">
-                    Current Plan
-                  </span>
-                )}
-
-                <div className="space-y-2 mb-6">
-                  <h3 className="text-base font-black text-white uppercase tracking-wider">{plan.name}</h3>
-                  <p className="text-xs text-spotify-text-muted leading-relaxed font-semibold min-h-[36px]">
-                    {plan.description}
-                  </p>
-                  <div className="flex items-baseline gap-1 pt-1">
-                    <span className="text-4xl font-black text-white tracking-tight">{plan.price}</span>
-                    <span className="text-[11px] text-spotify-text-muted font-bold font-mono">{plan.period}</span>
-                  </div>
-                </div>
-
-                {/* Benefits List */}
-                <ul className="space-y-3.5 mb-8 flex-1 border-t border-spotify-border/40 pt-5">
-                  {plan.benefits.map((benefit, idx) => (
-                    <li key={idx} className="flex gap-2 text-xs text-spotify-text-highlight font-semibold leading-normal">
-                      <span className="text-spotify-green flex-shrink-0 mt-0.5">
-                        <Check size={14} weight="bold" />
-                      </span>
-                      <span>{benefit}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Action Button */}
-                <button
-                  disabled={isCurrent || loadingPlan !== null}
-                  onClick={() => handlePlanSelection(plan.id)}
-                  className={`w-full py-3.5 rounded-full transition-all duration-200 text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50 hover:scale-[1.03] active:scale-97 shadow-spotify-medium ${
+              return (
+                <article
+                  key={plan.id}
+                  aria-labelledby={plan.id}
+                  className={`flex flex-col rounded-3xl border p-5 shadow-lg sm:p-7 md:p-4 lg:p-7 xl:p-8 ${
                     isCurrent
-                      ? "bg-spotify-mid-dark text-spotify-text-muted cursor-not-allowed border border-spotify-border/60"
-                      : "bg-white hover:bg-spotify-text-highlight text-black"
+                      ? "border-spotify-green/60 bg-linear-to-b from-[#192b20] to-[#181a19]"
+                      : "border-white/10 bg-linear-to-b from-[#262626] to-[#1a1a1a]"
                   }`}
                 >
-                  {isCurrent
-                    ? "Your Current Plan"
-                    : isLoading
-                    ? "Processing..."
-                    : plan.buttonText}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                  <div className="flex items-center justify-between">
+                    <h2 id={plan.id} className="text-2xl font-extrabold tracking-tight">
+                      {plan.name}
+                    </h2>
+                    <div aria-hidden="true" className="flex -space-x-6">
+                      {Array.from({ length: index + 1 }, (_, i) => (
+                        <span key={i} className="dock-record ring-1 ring-white/15" />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm text-spotify-text-muted md:max-lg:min-h-10">{plan.description}</p>
+                  <p className="plan-price mt-6 flex items-baseline gap-2">
+                    <span className="text-5xl font-extrabold tracking-tighter">{plan.price}</span>
+                    <span className="text-sm text-spotify-text-highlight">{plan.period}</span>
+                  </p>
+                  <ul className="my-6 flex-1 space-y-3 border-t border-white/10 pt-6">
+                    {plan.benefits.map((benefit) => (
+                      <li key={benefit} className="flex items-start gap-2.5 text-sm md:max-lg:text-[13px] font-medium text-neutral-200">
+                        <Check aria-hidden size={16} weight="bold" className="mt-0.5 shrink-0 text-spotify-green" />
+                        {benefit}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    disabled={isCurrent || loadingPlan !== null}
+                    aria-busy={isLoading}
+                    onClick={() => handlePlanSelection(plan.id)}
+                    className={`min-h-12 rounded-full text-sm font-extrabold motion-safe:transition-colors motion-safe:duration-200 ${
+                      isCurrent
+                        ? "bg-white/5 text-spotify-green"
+                        : "bg-white text-black enabled:hover:bg-spotify-green disabled:opacity-60"
+                    }`}
+                  >
+                    {isCurrent ? "Current plan" : isLoading ? "Processing…" : plan.buttonText}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </main>
       </div>
     </div>
   );

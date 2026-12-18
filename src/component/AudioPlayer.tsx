@@ -13,7 +13,13 @@ import {
   MusicNotes
 } from "@phosphor-icons/react";
 
-export default function AudioPlayer() {
+import LandingDock from "./LandingDock";
+
+export default function AudioPlayer({ landing = false }: { landing?: boolean }) {
+  return landing ? <LandingDock /> : <DefaultPlayer />;
+}
+
+function DefaultPlayer() {
   const {
     currentTrack,
     isPlaying,
@@ -146,7 +152,7 @@ export default function AudioPlayer() {
             {currentTrack.title}
           </h4>
           <p className="text-xs text-spotify-text-muted truncate hover:underline hover:text-white cursor-pointer mt-0.5 font-medium">
-            {(currentTrack as any).artistName || "Unknown Artist"}
+            {currentTrack.artistName || "Unknown Artist"}
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import LandingNav from "./landing/LandingNav";
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth0 } from "@auth0/auth0-react";
@@ -11,17 +12,19 @@ export interface Breadcrumb {
 }
 
 interface NavbarProps {
+  landing?: boolean;
   backPath?: string;
   breadcrumbs?: Breadcrumb[];
   actions?: React.ReactNode;
 }
 
-export default function Navbar({ backPath, breadcrumbs, actions }: NavbarProps) {
+export default function Navbar({ landing, backPath, breadcrumbs, actions }: NavbarProps) {
   const { isAuthenticated, isLoading, loginWithRedirect, logout } = useAuth0();
   const { dbUser } = useUser();
   const location = useLocation();
 
   const currentPath = location.pathname;
+  if (landing) return <LandingNav />;
 
   return (
     <nav className="w-full bg-spotify-black/80 backdrop-blur-md border-b border-spotify-border/40 px-6 py-3.5 sticky top-0 z-40 flex justify-between items-center transition-all duration-300">

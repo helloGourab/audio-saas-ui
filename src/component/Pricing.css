@@ -1,0 +1,79 @@
+/* The upgrade link already points here. Keep the account's plan and portal controls. */
+.pricing nav a[href="/pricing"]:has(svg) {
+  display: none;
+}
+
+@media (48rem <= width < 64rem) {
+  .pricing .sleeve {
+    width: 94%;
+  }
+
+  .pricing .dock-record {
+    width: 44px;
+  }
+
+  .pricing article li {
+    min-height: 2rem;
+  }
+}
+
+/* Leave room for the fixed transport on shorter screens. */
+@media (max-height: 54rem) {
+  .pricing main {
+    padding-top: clamp(0px, 10svh - 72px, 1rem);
+  }
+
+  .pricing header {
+    margin-bottom: 1.5rem;
+  }
+
+  .pricing h1 {
+    font-size: clamp(2rem, min(10vw, 6.5svh), 3.5rem);
+  }
+
+  .pricing header p {
+    margin-top: 0.5rem;
+  }
+
+  .pricing article {
+    padding-block: 1.25rem;
+  }
+
+  .pricing .plan-price {
+    margin-top: 1rem;
+  }
+
+  .pricing ul {
+    margin-block: 1rem;
+    padding-top: 1rem;
+  }
+}
+
+@media (max-height: 48rem) {
+  .pricing nav {
+    height: 4.5rem;
+  }
+
+  .pricing .dock-record {
+    width: 40px;
+  }
+
+  .pricing article li {
+    margin-bottom: 0;
+    min-height: 0;
+  }
+
+  .pricing article li + li {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (max-height: 42rem) {
+  .pricing header {
+    margin-bottom: 1rem;
+  }
+
+  .pricing article {
+    padding-block: 1rem;
+  }
+}

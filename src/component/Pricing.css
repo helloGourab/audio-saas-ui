@@ -1,79 +1,132 @@
-/* The upgrade link already points here. Keep the account's plan and portal controls. */
-.pricing nav a[href="/pricing"]:has(svg) {
-  display: none;
+.pricing {
+  min-height: 100svh;
+  --plan-space: clamp(1rem, 5svh - 1.3rem, 1.5rem);
+  --plan-gap: clamp(0.5rem, 2.5svh - 0.65rem, 0.75rem);
 }
 
-@media (48rem <= width < 64rem) {
-  .pricing .sleeve {
-    width: 94%;
-  }
+.pricing .app-nav.public-header {
+  --height: clamp(4.5rem, 12svh - 1rem, 6rem);
+}
 
-  .pricing .dock-record {
-    width: 44px;
-  }
+.pricing main {
+  width: min(94%, 1100px);
+  margin-inline: auto;
+  padding-top: clamp(0.75rem, 12svh - 4.75rem, 3rem);
+  padding-bottom: var(--bottom-space, calc(144px + env(safe-area-inset-bottom)));
+}
 
-  .pricing article li {
-    min-height: 2rem;
+.pricing header {
+  margin-bottom: clamp(1.25rem, 8svh - 2.5rem, 2.75rem);
+}
+
+.pricing h1 {
+  font-size: clamp(2rem, min(5.4vw, 7svh), 4.5rem);
+  text-wrap: balance;
+}
+
+.pricing header p {
+  margin-top: var(--plan-gap);
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(0.875rem, 3vw - 0.6rem, 1.5rem);
+}
+
+.plan-grid article {
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--plan-space) + 0.25rem) clamp(1rem, 4vw - 1.25rem, 2rem);
+  border: 1px solid #ffffff1f;
+  border-radius: 1.5rem;
+  background: linear-gradient(#242725ed, #191a19f5);
+  box-shadow: 0 10px 30px #0002, inset 0 1px #ffffff04;
+}
+
+.plan-grid article[data-current="true"] {
+  border-color: #1ed76099;
+  background: linear-gradient(#153523eb, #171c19f5);
+}
+
+.plan-grid .dock-record {
+  width: clamp(40px, min(5vw, 6svh), 52px);
+}
+
+.plan-price {
+  margin-top: var(--plan-space);
+}
+
+.plan-grid ul {
+  display: grid;
+  flex: 1;
+  row-gap: var(--plan-gap);
+  margin-block: var(--plan-space);
+  padding-top: var(--plan-space);
+}
+
+.plan-grid button:enabled {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .plan-grid article[data-current="false"]:hover {
+    border-color: #ffffff42;
   }
 }
 
-/* Leave room for the fixed transport on shorter screens. */
-@media (max-height: 54rem) {
+@media (prefers-reduced-motion: no-preference) {
+  .plan-grid article {
+    transition: border-color 180ms;
+  }
+}
+
+/* Share row heights across tiers, including each of the four benefits. */
+@supports (grid-template-rows: subgrid) {
+  @media (width >= 48rem) {
+    .plan-grid article {
+      display: grid;
+      grid-row: span 8;
+      grid-template-rows: subgrid;
+    }
+
+    .plan-grid ul {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .plan-grid li + li {
+      padding-top: var(--plan-gap);
+    }
+  }
+}
+
+@media (width < 48rem) {
+  .pricing {
+    --plan-space: 1rem;
+    --plan-gap: 0.625rem;
+  }
+
+  .pricing .app-nav.public-header {
+    --height: 5rem;
+  }
+
   .pricing main {
-    padding-top: clamp(0px, 10svh - 72px, 1rem);
-  }
-
-  .pricing header {
-    margin-bottom: 1.5rem;
+    width: min(90%, 30rem);
+    padding-top: 1rem;
   }
 
   .pricing h1 {
-    font-size: clamp(2rem, min(10vw, 6.5svh), 3.5rem);
+    font-size: clamp(1.875rem, 9.5vw, 3rem);
   }
 
-  .pricing header p {
-    margin-top: 0.5rem;
+  .plan-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
-  .pricing article {
-    padding-block: 1.25rem;
-  }
-
-  .pricing .plan-price {
-    margin-top: 1rem;
-  }
-
-  .pricing ul {
-    margin-block: 1rem;
-    padding-top: 1rem;
-  }
-}
-
-@media (max-height: 48rem) {
-  .pricing nav {
-    height: 4.5rem;
-  }
-
-  .pricing .dock-record {
-    width: 40px;
-  }
-
-  .pricing article li {
-    margin-bottom: 0;
-    min-height: 0;
-  }
-
-  .pricing article li + li {
-    margin-top: 0.5rem;
-  }
-}
-
-@media (max-height: 42rem) {
-  .pricing header {
-    margin-bottom: 1rem;
-  }
-
-  .pricing article {
-    padding-block: 1rem;
+  .plan-grid article {
+    padding: clamp(1rem, 5vw, 1.5rem);
   }
 }

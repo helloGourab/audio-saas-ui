@@ -1,0 +1,147 @@
+.app-nav.public-header {
+  --height: 96px;
+  position: relative;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  padding-inline: 0;
+  width: min(89%, 1280px);
+  margin-inline: auto;
+
+  & .nav-inner {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    white-space: nowrap;
+  }
+  & .nav-inner > a {
+    justify-self: start;
+  }
+  & .public-links {
+    display: flex;
+    gap: clamp(20px, 2.3vw, 36px);
+    color: #bbbebb;
+  }
+  & .public-links a {
+    padding-block: 12px;
+  }
+  & .public-links .active {
+    color: var(--green);
+  }
+  & .public-links a:hover {
+    color: white;
+  }
+  & .nav-panel {
+    white-space: normal;
+  }
+  @media (width >= 48rem) {
+    & .nav-mobile .nav-screen[open] {
+      padding: env(safe-area-inset-top) 5vw
+        max(32px, env(safe-area-inset-bottom));
+      & .nav-heading {
+        margin: 0 0 3vh;
+      }
+      & > :is(a, button) {
+        flex: none;
+        flex-direction: row;
+        justify-content: start;
+        min-height: clamp(56px, 9dvh, 88px);
+        font-size: clamp(26px, 7vw, 42px);
+        letter-spacing: -0.045em;
+        background: none;
+      }
+      & > :is(button, .nav-upgrade) {
+        font-size: 19px;
+      }
+    }
+  }
+  @media (width < 75rem) {
+    & .nav-tools > .nav-upgrade {
+      display: none;
+    }
+    & .nav-account .nav-upgrade {
+      display: flex;
+    }
+  }
+  @media (width < 64rem) {
+    & .nav-inner {
+      grid-template-columns: 1fr auto;
+      gap: 4px;
+    }
+    & .public-links,
+    & .nav-context,
+    & .nav-account .nav-upgrade {
+      display: none;
+    }
+    & .nav-mobile {
+      display: block;
+    }
+  }
+  @media (width < 40rem) {
+    --height: 80px;
+    & .nav-tools {
+      gap: 4px;
+    }
+  }
+  @media (width < 25rem) {
+    & .nav-tools > button {
+      padding-inline: 16px;
+    }
+    & .nav-inner > a {
+      gap: 5px;
+    }
+    & .nav-inner > a svg {
+      width: 25px;
+    }
+  }
+}
+
+.public-surface {
+  background:
+    radial-gradient(ellipse 75% 420px at 60% 0, #17251c, transparent), #101010;
+  min-height: 70svh;
+}
+html:has(.public-header) {
+  scroll-padding-bottom: var(
+    --bottom-space,
+    calc(148px + env(safe-area-inset-bottom))
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-header .nav-panel {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.vinyl-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 65% 500px at 63% 0, #1a3022, transparent), #101010;
+}
+
+.vinyl-backdrop {
+  position: absolute;
+  width: min(48vw, 720px);
+  aspect-ratio: 1;
+  right: -17%;
+  top: -180px;
+  opacity: 0.09;
+  z-index: -1;
+  mask-image: linear-gradient(black 42%, transparent 95%);
+}
+
+@media (width < 928px) {
+  .vinyl-backdrop {
+    width: 410px;
+    right: -255px;
+    top: -60px;
+  }
+}
+
+.vinyl-surface :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}

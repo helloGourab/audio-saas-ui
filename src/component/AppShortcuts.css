@@ -1,0 +1,40 @@
+body:has(.global-search[open]) {
+  overflow: hidden;
+}
+
+.global-search {
+  width: min(46rem, 94vw);
+  margin: 10dvh auto auto;
+  background: var(--color-spotify-surface);
+  color: white;
+  border: 1px solid #ffffff24;
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 80px #0009;
+}
+
+.global-search::backdrop {
+  background: #000a;
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .global-search,
+  .global-search::backdrop {
+    transition:
+      opacity 160ms,
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
+  }
+
+  .global-search:not([open]),
+  .global-search:not([open])::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .global-search[open],
+    .global-search[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}

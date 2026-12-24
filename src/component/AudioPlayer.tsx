@@ -1,258 +1,327 @@
-import React from "react";
-import { usePlayer } from "../context/PlayerContext";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth0 } from "@auth0/auth0-react";
 import {
-  Play,
+  CaretUp,
+  Heart,
   Pause,
-  Shuffle,
-  Repeat,
-  SkipBack,
-  SkipForward,
+  Play,
   SpeakerHigh,
   SpeakerSlash,
   X,
-  MusicNotes
 } from "@phosphor-icons/react";
+import { usePlayer } from "../context/PlayerContext";
+import { useTrackLike } from "../hooks/useTrackLike";
+import type { Track } from "../types/track";
+import AddToPlaylistDropdown from "./track/AddToPlaylistDropdown";
+import "./AudioPlayer.css";
 
-import LandingDock from "./LandingDock";
-
-export default function AudioPlayer({ landing = false }: { landing?: boolean }) {
-  return landing ? <LandingDock /> : <DefaultPlayer />;
+function LikeButton({ track }: { track: Track }) {
+  const { isLiked, likeCount, saving, toggle, error } = useTrackLike(track);
+  const reduced = useReducedMotion();
+  return (
+    <div className="dock-like">
+      <button
+        onClick={toggle}
+        disabled={saving}
+        aria-pressed={isLiked}
+        aria-label={`${isLiked ? "Unlike" : "Like"} ${track.title}, ${likeCount} likes`}
+      >
+        <motion.span
+          initial={false}
+          animate={{ scale: isLiked && !reduced ? [1, 1.25, 1] : 1 }}
+          transition={{ duration: 0.24 }}
+        >
+          <Heart weight={isLiked ? "fill" : "regular"} size={22} />
+        </motion.span>
+        <span>
+          {likeCount.toLocaleString()}{" "}
+          <span className="like-unit">
+            {likeCount === 1 ? "like" : "likes"}
+          </span>
+        </span>
+      </button>
+      {error && (
+        <span className="dock-error" role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  );
 }
 
-function DefaultPlayer() {
+function Cover({
+  url,
+  ambient = false,
+}: {
+  url: string | null;
+  ambient?: boolean;
+}) {
+  const [broken, setBroken] = useState("");
+  const reduced = useReducedMotion();
+  return (
+    <AnimatePresence initial={false}>
+      {url && url !== broken && (
+        <motion.img
+          key={url}
+          src={url}
+          alt=""
+          onError={() => setBroken(url)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduced ? 0 : ambient ? 0.55 : 0.28 }}
+        />
+      )}
+    </AnimatePresence>
+  );
+}
+function timestamp(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function fill(value: number) {
+  return { backgroundSize: `${value * 100}% 4px, 100% 4px` };
+}
+
+export default function AudioPlayer() {
   const {
-    currentTrack,
-    isPlaying,
+    currentTrack: track,
     currentTime,
     duration,
-    volume,
-    isMuted,
+    isPlaying,
     togglePlay,
     seek,
-    setVolume,
+    isMuted,
     setIsMuted,
-    clearTrack
+    volume,
+    setVolume,
+    clearTrack,
   } = usePlayer();
+  const silent = isMuted || volume === 0;
+  const length = Number.isFinite(duration) ? duration : 0;
+  const elapsed = Math.min(currentTime, length);
 
-  const formatTime = (time: number) => {
-    if (isNaN(time) || time < 0) return "0:00";
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  const playbackIcon = isPlaying ? (
+    <Pause size={18} weight="fill" />
+  ) : (
+    <Play size={18} weight="fill" className="translate-x-px" />
+  );
+  const playbackLabel = isPlaying ? "Pause" : "Play";
+
+  const { key } = useLocation();
+  const { user } = useAuth0();
+  const [openAt, setOpenAt] = useState<string>();
+  if (openAt !== undefined && openAt !== key) setOpenAt(undefined);
+  const expanded = !!track && openAt === key;
+  const player = useRef<HTMLElement>(null);
+  const chevron = useRef<HTMLButtonElement>(null);
+  const reduced = useReducedMotion();
+  const transition = {
+    duration: reduced ? 0 : expanded ? 0.3 : 0.24,
+    ease: "easeOut" as const,
   };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    seek(Number(e.target.value));
-  };
-
-  // 1. Sleek Empty State when no track has been loaded yet
-  if (!currentTrack) {
-    return (
-      <div className="fixed bottom-0 left-0 right-0 h-24 bg-spotify-surface border-t border-spotify-border z-50 px-6 py-4 flex items-center justify-between shadow-spotify-heavy select-none font-spotify-ui">
-        {/* Track Info (Empty) */}
-        <div className="flex items-center gap-3.5 w-1/3 min-w-[200px]">
-          <div className="w-14 h-14 bg-spotify-mid-dark rounded border border-spotify-border/40 overflow-hidden flex-shrink-0 flex items-center justify-center shadow-spotify-medium">
-            <MusicNotes size={22} className="text-spotify-text-muted" />
-          </div>
-          <div className="min-w-0">
-            <h4 className="font-extrabold text-spotify-text-muted text-sm truncate">
-              Not Playing
-            </h4>
-            <p className="text-[11px] text-spotify-text-muted mt-0.5 font-semibold">
-              Select a track to start listening
-            </p>
-          </div>
-        </div>
-
-        {/* Playback Controls (Disabled) */}
-        <div className="flex flex-col items-center gap-2 flex-1 max-w-xl px-4">
-          <div className="flex items-center gap-5">
-            <button className="text-spotify-text-muted opacity-30 cursor-default" disabled>
-              <Shuffle size={16} />
-            </button>
-            <button className="text-spotify-text-muted opacity-30 cursor-default" disabled>
-              <SkipBack size={18} weight="fill" />
-            </button>
-            <button
-              disabled
-              className="w-8 h-8 rounded-full bg-spotify-border text-spotify-text-muted opacity-30 flex items-center justify-center shadow-spotify-medium cursor-default"
-            >
-              <Play size={16} weight="fill" className="translate-x-0.5" />
-            </button>
-            <button className="text-spotify-text-muted opacity-30 cursor-default" disabled>
-              <SkipForward size={18} weight="fill" />
-            </button>
-            <button className="text-spotify-text-muted opacity-30 cursor-default" disabled>
-              <Repeat size={16} />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5 w-full text-[11px] text-spotify-text-muted font-bold tracking-wider font-mono opacity-30">
-            <span>0:00</span>
-            <div className="flex-1 h-1 bg-spotify-mid-dark rounded-full" />
-            <span>0:00</span>
-          </div>
-        </div>
-
-        {/* Volume Controls (Fully functional) */}
-        <div className="flex items-center justify-end gap-3.5 w-1/3 min-w-[200px]">
-          <div className="flex items-center gap-2 group max-w-[120px] flex-1">
-            <button
-              onClick={() => setIsMuted(!isMuted)}
-              className="text-spotify-text-muted hover:text-white transition-colors duration-250 cursor-pointer"
-            >
-              {isMuted || volume === 0 ? (
-                <SpeakerSlash size={18} weight="bold" />
-              ) : (
-                <SpeakerHigh size={18} weight="bold" />
-              )}
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={isMuted ? 0 : volume}
-              onChange={(e) => {
-                setVolume(Number(e.target.value));
-                setIsMuted(false);
-              }}
-              className="w-full accent-spotify-green h-1 bg-spotify-mid-dark rounded-full appearance-none cursor-pointer"
-              style={{
-                background: `linear-gradient(to right, #1ed760 0%, #1ed760 ${
-                  isMuted ? 0 : volume * 100
-                }%, #282828 ${isMuted ? 0 : volume * 100}%, #282828 100%)`
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    );
+  function expand() {
+    setOpenAt(key);
+    chevron.current?.focus({ preventScroll: true });
   }
 
-  // 2. Active Playing State
-  const coverArtPlaceholder = `https://picsum.photos/seed/${currentTrack.id}/120/120`;
+  function collapse() {
+    setOpenAt(undefined);
+    chevron.current?.focus({ preventScroll: true });
+  }
 
+  useLayoutEffect(() => {
+    const element = player.current!;
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty(
+        "--player-height",
+        element.offsetHeight + "px",
+      );
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--player-height");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    function escape(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector("dialog[open]")
+      )
+        collapse();
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [expanded]);
+
+  const origin = track?.playlist?.name || track?.albumTitle;
   return (
-    <div className="fixed bottom-0 left-0 right-0 h-24 bg-spotify-surface border-t border-spotify-border z-50 px-6 py-4 flex items-center justify-between shadow-spotify-heavy select-none font-spotify-ui">
-      {/* 1. Track Info Section (Left) */}
-      <div className="flex items-center gap-3.5 w-1/3 min-w-[200px]">
-        <div className="w-14 h-14 bg-spotify-mid-dark rounded border border-spotify-border/40 overflow-hidden flex-shrink-0 flex items-center justify-center shadow-spotify-medium">
-          <img
-            src={coverArtPlaceholder}
-            alt={currentTrack.title}
-            className="w-full h-full object-cover animate-fade-in"
-            onError={(e) => {
-              (e.target as HTMLElement).style.display = "none";
-            }}
-          />
+    <motion.section
+      layout={!reduced}
+      ref={player}
+      transition={transition}
+      aria-label="Music player"
+      className="audio-player"
+      data-expanded={expanded}
+      data-idle={!track}
+    >
+      {track && (
+        <div className="dock-light">
+          <Cover url={track.coverArtUrl} ambient />
         </div>
-        <div className="min-w-0">
-          <h4 className="font-extrabold text-white text-sm truncate hover:underline cursor-pointer">
-            {currentTrack.title}
-          </h4>
-          <p className="text-xs text-spotify-text-muted truncate hover:underline hover:text-white cursor-pointer mt-0.5 font-medium">
-            {currentTrack.artistName || "Unknown Artist"}
-          </p>
-        </div>
-      </div>
-
-      {/* 2. Core Player Controls Section (Center) */}
-      <div className="flex flex-col items-center gap-2 flex-1 max-w-xl px-4">
-        {/* Buttons Row */}
-        <div className="flex items-center gap-5">
-          <button className="text-spotify-text-muted hover:text-white transition duration-200 cursor-pointer disabled:opacity-40" disabled>
-            <Shuffle size={16} />
+      )}
+      <motion.div
+        layout={!reduced}
+        transition={transition}
+        className="dock-record"
+        drag={expanded ? "y" : false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={reduced ? 0 : { top: 0, bottom: 0.55 }}
+        dragMomentum={false}
+        onDragEnd={(_, info) => {
+          if (
+            info.offset.y > 55 ||
+            (info.offset.y > 15 && info.velocity.y > 400)
+          )
+            collapse();
+        }}
+      >
+        {track && <Cover url={track.coverArtUrl} />}
+        {track && !expanded && (
+          <button aria-label="Expand artwork" onClick={expand} />
+        )}
+      </motion.div>
+      <motion.div
+        layout={reduced ? false : "position"}
+        transition={transition}
+        className="dock-details"
+        aria-live="polite"
+      >
+        {!track ? (
+          "Choose a track to play"
+        ) : expanded ? (
+          <>
+            <strong title={track.title}>{track.title}</strong>
+            {track.artistName && (
+              <Link to={"/artist/" + encodeURIComponent(track.artistName)}>
+                {track.artistName}
+              </Link>
+            )}
+            {origin && (
+              <p title={origin}>
+                From the {track.playlist ? "playlist" : "album"} · {origin}
+              </p>
+            )}
+          </>
+        ) : (
+          <button title={track.title} onClick={expand}>
+            <strong>{track.title}</strong>
+            <span>{track.artistName}</span>
           </button>
-          <button className="text-spotify-text-muted hover:text-white transition duration-200 cursor-pointer disabled:opacity-40" disabled>
-            <SkipBack size={18} weight="fill" />
+        )}
+      </motion.div>
+      {track && (
+        <>
+          <button
+            ref={chevron}
+            className="dock-chevron"
+            aria-label={expanded ? "Collapse player" : "Expand player"}
+            aria-expanded={expanded}
+            onClick={expanded ? collapse : expand}
+          >
+            <CaretUp size={18} weight="bold" />
           </button>
           <button
-            onClick={togglePlay}
-            aria-label={isPlaying ? "Pause" : "Play"}
-            className="w-8 h-8 rounded-full bg-white hover:scale-105 active:scale-95 text-black flex items-center justify-center transition-all duration-200 cursor-pointer shadow-spotify-medium"
+            className="dock-dismiss"
+            aria-label="Dismiss player"
+            onClick={() => {
+              setOpenAt(undefined);
+              clearTrack();
+            }}
           >
-            {isPlaying ? (
-              <Pause size={16} weight="fill" />
-            ) : (
-              <Play size={16} weight="fill" className="translate-x-0.5" />
+            <X size={17} weight="bold" />
+          </button>
+          <div className="dock-actions">
+            <LikeButton key={track.id} track={track} />
+            {expanded && (
+              <AddToPlaylistDropdown
+                key={JSON.stringify([track.id, user?.sub])}
+                player
+                trackId={track.id}
+              />
             )}
-          </button>
-          <button className="text-spotify-text-muted hover:text-white transition duration-200 cursor-pointer disabled:opacity-40" disabled>
-            <SkipForward size={18} weight="fill" />
-          </button>
-          <button className="text-spotify-text-muted hover:text-white transition duration-200 cursor-pointer disabled:opacity-40" disabled>
-            <Repeat size={16} />
-          </button>
-        </div>
-
-        {/* Playback Progress Timeline Slider */}
-        <div className="flex items-center gap-2.5 w-full text-[11px] text-spotify-text-muted font-bold tracking-wider font-mono">
-          <span>{formatTime(currentTime)}</span>
-          <div className="relative flex-1 group flex items-center h-4">
+          </div>
+          <motion.button
+            layout={reduced ? false : "position"}
+            transition={transition}
+            className="dock-play"
+            aria-label={playbackLabel}
+            onClick={togglePlay}
+          >
+            {playbackIcon}
+          </motion.button>
+          <div className="dock-transport flex min-w-0 items-center gap-2 text-[11px] font-semibold text-spotify-text-highlight tabular-nums">
+            <span>{timestamp(elapsed)}</span>
             <input
               type="range"
-              min={0}
-              max={duration || 100}
-              value={currentTime}
-              onChange={handleSeek}
-              className="w-full accent-spotify-green h-1 bg-spotify-mid-dark rounded-full appearance-none cursor-pointer group-hover:h-1.5 transition-all duration-150"
-              style={{
-                background: `linear-gradient(to right, #1ed760 0%, #1ed760 ${
-                  duration ? (currentTime / duration) * 100 : 0
-                }%, #282828 ${duration ? (currentTime / duration) * 100 : 0}%, #282828 100%)`
+              aria-label="Seek"
+              aria-valuetext={`${timestamp(elapsed)} of ${timestamp(length)}`}
+              max={length}
+              step={0.01}
+              value={elapsed}
+              disabled={!length}
+              onChange={(event) => seek(event.currentTarget.valueAsNumber)}
+              onKeyDown={(event) => {
+                const direction = ["ArrowLeft", "ArrowDown"].includes(event.key)
+                  ? -1
+                  : ["ArrowRight", "ArrowUp"].includes(event.key)
+                    ? 1
+                    : 0;
+                if (direction) {
+                  event.preventDefault();
+                  seek(Math.max(0, Math.min(length, elapsed + 5 * direction)));
+                }
               }}
+              className="min-w-0 flex-1"
+              style={fill(length ? elapsed / length : 0)}
             />
+            <span>{timestamp(length)}</span>
           </div>
-          <span>{formatTime(duration)}</span>
-        </div>
-      </div>
-
-      {/* 3. Utility Control Volume & Dismiss (Right) */}
-      <div className="flex items-center justify-end gap-3.5 w-1/3 min-w-[200px]">
-        {/* Volume Controls */}
-        <div className="flex items-center gap-2 group max-w-[120px] flex-1">
-          <button
-            onClick={() => setIsMuted(!isMuted)}
-            className="text-spotify-text-muted hover:text-white transition-colors duration-250 cursor-pointer"
-          >
-            {isMuted || volume === 0 ? (
-              <SpeakerSlash size={18} weight="bold" />
-            ) : (
-              <SpeakerHigh size={18} weight="bold" />
-            )}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={isMuted ? 0 : volume}
-            onChange={(e) => {
-              setVolume(Number(e.target.value));
-              setIsMuted(false);
-            }}
-            className="w-full accent-spotify-green h-1 bg-spotify-mid-dark rounded-full appearance-none cursor-pointer"
-            style={{
-              background: `linear-gradient(to right, #1ed760 0%, #1ed760 ${
-                isMuted ? 0 : volume * 100
-              }%, #282828 ${isMuted ? 0 : volume * 100}%, #282828 100%)`
-            }}
-          />
-        </div>
-
-        {/* Divider */}
-        <div className="h-6 w-px bg-spotify-border/60" />
-
-        {/* Dismiss Trigger */}
+        </>
+      )}
+      <div className="dock-volume">
         <button
-          onClick={clearTrack}
-          title="Dismiss Player"
-          className="w-8 h-8 rounded-full bg-spotify-mid-dark hover:bg-spotify-surface-hover text-spotify-text-muted hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer active:scale-95"
+          data-silent={silent}
+          aria-label={silent ? "Unmute" : "Mute"}
+          onClick={() => {
+            if (!volume) setVolume(0.7);
+            setIsMuted(!silent);
+          }}
         >
-          <X size={16} weight="bold" />
+          {silent ? <SpeakerSlash size={20} /> : <SpeakerHigh size={20} />}
         </button>
+        <input
+          type="range"
+          aria-label="Volume"
+          aria-valuetext={`${Math.round(isMuted ? 0 : volume * 100)}%`}
+          className="w-14 sm:w-24"
+          max={1}
+          step={0.01}
+          value={isMuted ? 0 : volume}
+          style={fill(isMuted ? 0 : volume)}
+          onChange={(event) => {
+            setVolume(event.currentTarget.valueAsNumber);
+            setIsMuted(false);
+          }}
+        />
       </div>
-    </div>
+    </motion.section>
   );
 }

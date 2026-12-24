@@ -47,3 +47,53 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #888;
 }
+
+:root {
+  --disclosure-motion: 240ms cubic-bezier(0.22, 0.75, 0.25, 1);
+}
+
+/* A single clipping wrapper lets the row animate to its natural height. */
+.disclosure-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--disclosure-motion),
+    opacity var(--disclosure-motion),
+    visibility var(--disclosure-motion);
+}
+
+.disclosure-panel > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.disclosure-panel:where([data-open="false"]) {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    height: 0;
+    opacity: 0;
+    transition:
+      height var(--disclosure-motion),
+      opacity var(--disclosure-motion),
+      content-visibility var(--disclosure-motion) allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --disclosure-motion: 0s;
+  }
+}

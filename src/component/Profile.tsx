@@ -1,211 +1,401 @@
-import React, { useState, useEffect } from "react";
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useAuth0 } from "@auth0/auth0-react";
+import {
+  ArrowUpRight,
+  CheckCircle,
+  EnvelopeSimple,
+  MicrophoneStage,
+  Plus,
+  SealCheck,
+  Trash,
+  User,
+  UserCircle,
+} from "@phosphor-icons/react";
 import { getApiBaseUrl } from "../utils/api";
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { getErrorMessage } from "../utils/getErrorMessage";
 import { useUser } from "../context/UserContext";
+import type { DbUser } from "../types/track";
 import Navbar from "./Navbar";
 import UpgradeButton from "./payment/UpgradeButton";
 import ApiKeyManager from "./dashboard/ApiKeyManager";
+import StudioDialog from "./dashboard/StudioDialog";
+import "./Profile.css";
 
-const Profile = () => {
-  const { getAccessTokenSilently, logout } = useAuth0();
-  const { dbUser, refreshUser } = useUser();
-  
-  const [formData, setFormData] = useState({
-    displayName: "",
-    email: "",
-  });
+type Artist = NonNullable<DbUser["artistProfile"]>;
 
-  useEffect(() => {
-    if (dbUser) {
-      setFormData({
-        displayName: dbUser.displayName || "",
-        email: dbUser.email || "",
-      });
-    }
-  }, [dbUser]);
-  const [status, setStatus] = useState<{ type: "success" | "error" | "loading"; message: string } | null>(null);
+const waves = Array.from({ length: 34 }, (_, i) => (
+  <path
+    key={i}
+    d={`M0 92 C115 ${100 - i * 2} 135 ${10 + i * 5} 230 ${80 + i}
+    S360 ${200 - i * 6} 445 ${82 - i} S555 ${-100 + i * 9} 680 ${90 + i}`}
+  />
+));
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatus({ type: "loading", message: "Updating profile details..." });
+function Identity({ user, role }: { user: DbUser; role: string }) {
+  const name = user.displayName?.trim();
+  const showName = name && !name.includes("@");
+  const words = (name || user.email || "Account").split(/\s+/);
+  const initials = (
+    Array.from(words[0])[0] +
+    (words.length > 1 ? Array.from(words[words.length - 1])[0] : "")
+  ).toUpperCase();
+  const joined = new Date(user.createdAt);
+  return (
+    <header className="profile-identity">
+      <svg
+        viewBox="0 0 660 180"
+        preserveAspectRatio="none"
+        fill="none"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        {waves}
+      </svg>
+      <div className="profile-record" aria-hidden="true">
+        <span>{initials}</span>
+      </div>
+      <div>
+        <div className="profile-meta">
+          <strong>{role}</strong>
+          {Number.isFinite(joined.getTime()) && (
+            <span>
+              Member since{" "}
+              {joined.toLocaleDateString(undefined, {
+                month: "short",
+                year: "numeric",
+              })}
+            </span>
+          )}
+        </div>
+        <h1>{showName ? name : "My profile"}</h1>
+        <p>{user.email}</p>
+      </div>
+    </header>
+  );
+}
 
+type Details = Pick<DbUser, "displayName" | "email">;
+
+function PersonalDetails({
+  user,
+  saving,
+  setSaving,
+}: {
+  user: DbUser;
+  saving: boolean;
+  setSaving: (value: boolean) => void;
+}) {
+  const { getAccessTokenSilently } = useAuth0();
+  const { refreshUser } = useUser();
+  const [draft, setDraft] = useState<
+    Partial<Details> & { invalidEmail?: boolean }
+  >({});
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const displayName = draft.displayName ?? user.displayName ?? "";
+  const email = draft.email ?? user.email;
+  const dirty =
+    displayName !== (user.displayName ?? "") || email !== user.email;
+  const invalidName = !displayName.trim();
+  const invalidEmail = draft.invalidEmail ?? !email;
+
+  function edit(values: typeof draft) {
+    setDraft(values);
+    setSaved(false);
+    setError("");
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !dirty || invalidName || invalidEmail) return;
+    setSaving(true);
+    setError("");
     try {
-      const token = await getAccessTokenSilently();
-      const baseUrl = getApiBaseUrl();
-      const response = await fetch(
-        `${baseUrl}/user`,
+      const response = await authenticatedFetch(
+        getAccessTokenSilently,
+        getApiBaseUrl() + "/user",
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(formData),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ displayName: displayName.trim(), email }),
         },
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Update failed");
-      }
-
-      setStatus({ type: "success", message: "Profile updated successfully!" });
-      refreshUser();
-      setTimeout(() => setStatus(null), 4000);
-    } catch (error: unknown) {
-      setStatus({ type: "error", message: getErrorMessage(error) });
+      if (!response.ok)
+        throw new Error(
+          (await response.json()).error || "Could not save changes.",
+        );
+      await refreshUser();
+      setDraft({});
+      setSaved(true);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const handleDelete = async () => {
-    const confirmed = window.confirm(
-      "Are you absolutely sure? This will delete your profile, artist data, and all related content. This action cannot be undone.",
-    );
-
-    if (!confirmed) return;
-
-    setStatus({ type: "loading", message: "Deleting account..." });
-
-    try {
-      const token = await getAccessTokenSilently();
-      const baseUrl = getApiBaseUrl();
-      const response = await fetch(
-        `${baseUrl}/user`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      if (!response.ok) throw new Error("Failed to delete account");
-
-      // Log out user and redirect to home after successful deletion
-      logout({ logoutParams: { returnTo: window.location.origin } });
-    } catch (error: unknown) {
-      console.error(error);
-      setStatus({ type: "error", message: `Error deleting account: ${getErrorMessage(error)}` });
-    }
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-spotify-black text-spotify-text-base pb-36 font-spotify-ui select-none">
-      <Navbar backPath="/dashboard" breadcrumbs={[{ label: "User Profile" }]} />
-      <div className="max-w-2xl mx-auto px-6 pt-6">
-
-        {/* Content Container */}
-        <div className="bg-spotify-surface border border-spotify-border/40 rounded-2xl p-8 shadow-spotify-heavy space-y-8 relative overflow-hidden">
-          <div>
-            <h2 className="text-lg font-black text-white tracking-tight">Update Profile Details</h2>
-            <p className="text-xs text-spotify-text-muted mt-1 font-semibold">
-              Manage your display identity and account contact email.
-            </p>
-          </div>
-
-          <form onSubmit={handleUpdate} className="space-y-5">
-            <div className="space-y-1.5">
-              <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest">
-                Display Name
-              </label>
-              <input
-                type="text"
-                required
-                className="w-full bg-spotify-mid-dark border border-transparent rounded-full px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-spotify-green focus:bg-spotify-surface transition"
-                value={formData.displayName}
-                onChange={(e) =>
-                  setFormData({ ...formData, displayName: e.target.value })
-                }
-              />
-            </div>
-            
-            <div className="space-y-1.5">
-              <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest">
-                Account Email
-              </label>
-              <input
-                type="email"
-                required
-                className="w-full bg-spotify-mid-dark border border-transparent rounded-full px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-spotify-green focus:bg-spotify-surface transition"
-                value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={status?.type === "loading"}
-              className="w-full bg-white hover:bg-spotify-text-highlight text-black font-extrabold py-3.5 rounded-full transition-all duration-200 text-xs uppercase tracking-widest cursor-pointer disabled:opacity-50 hover:scale-[1.01] active:scale-99 shadow-spotify-medium"
-            >
-              {status?.type === "loading" && status.message.includes("profile") ? "Updating..." : "Save Changes"}
-            </button>
-          </form>
-
-          {/* Status Message Panel */}
-          {status && status.type !== "loading" && (
-            <div
-              className={`p-4 rounded-xl text-xs font-semibold border text-center ${
-                status.type === "success"
-                  ? "bg-green-950/20 border-green-900/40 text-green-400"
-                  : "bg-red-950/20 border-red-900/40 text-red-400"
-              }`}
-            >
-              {status.message}
-            </div>
+    <form
+      onSubmit={save}
+      className="profile-panel profile-form"
+      aria-labelledby="personal-title"
+    >
+      <h2 id="personal-title">
+        <UserCircle /> Personal information
+      </h2>
+      <label>
+        Display name
+        <span className="profile-field">
+          <User aria-hidden="true" />
+          <input
+            autoComplete="name"
+            required
+            value={displayName}
+            disabled={saving}
+            onChange={(e) => edit({ ...draft, displayName: e.target.value })}
+            aria-label="Display name"
+            aria-invalid={invalidName}
+            aria-describedby={invalidName ? "name-error" : undefined}
+          />
+        </span>
+        {invalidName && (
+          <small className="profile-error" id="name-error">
+            Enter a display name.
+          </small>
+        )}
+      </label>
+      <label>
+        Email address
+        <span className="profile-field">
+          <EnvelopeSimple aria-hidden="true" />
+          <input
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            disabled={saving}
+            onChange={(e) =>
+              edit({
+                ...draft,
+                email: e.target.value,
+                invalidEmail: !e.target.validity.valid,
+              })
+            }
+            aria-label="Email address"
+            aria-invalid={invalidEmail}
+            aria-describedby={invalidEmail ? "email-error" : undefined}
+          />
+        </span>
+        {invalidEmail && (
+          <small className="profile-error" id="email-error">
+            Enter a valid email address.
+          </small>
+        )}
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <footer>
+        <span role="status">
+          {saved && (
+            <>
+              <CheckCircle weight="fill" /> Changes saved
+            </>
           )}
-
-          {status && status.type === "loading" && (
-            <div className="p-4 rounded-xl text-xs font-semibold border border-spotify-border bg-spotify-mid-dark text-spotify-text-muted text-center animate-pulse">
-              {status.message}
-            </div>
-          )}
-
-          {/* Subscription & Billing Section */}
-          <div className="mt-8 pt-8 border-t border-spotify-border/40 space-y-4">
-            <div>
-              <h2 className="text-lg font-black text-white tracking-tight">Subscription & Billing</h2>
-              <p className="text-xs text-spotify-text-muted mt-1 font-semibold">
-                Manage your payment tier, billing invoices, and premium features.
-              </p>
-            </div>
-
-            <UpgradeButton className="w-full bg-spotify-green hover:bg-spotify-green-hover text-black py-3.5 rounded-full transition-all duration-200 text-xs uppercase tracking-widest font-black flex items-center justify-center gap-1.5 shadow-spotify-medium hover:scale-[1.01] active:scale-99 cursor-pointer" />
-          </div>
-
-          {/* API Keys Management Section */}
-          <div className="mt-8 pt-8 border-t border-spotify-border/40">
-            <ApiKeyManager />
-          </div>
-
-          {/* Danger Zone Panel */}
-          <div className="mt-8 pt-8 border-t border-spotify-border/40">
-            <div className="border border-red-900/20 bg-red-950/5 p-6 rounded-xl space-y-4">
-              <div>
-                <h3 className="text-xs font-extrabold text-red-400 uppercase tracking-widest">
-                  Danger Zone
-                </h3>
-                <p className="text-[11px] text-spotify-text-muted mt-1 font-semibold leading-relaxed">
-                  Once you delete your account, all uploaded tracks, albums, followers, and metadata will be permanently deleted. This action is irreversible.
-                </p>
-              </div>
-              
-              <button
-                onClick={handleDelete}
-                disabled={status?.type === "loading"}
-                className="w-full bg-red-500/10 hover:bg-red-500/20 disabled:opacity-50 text-red-400 hover:text-red-300 border border-red-500/20 py-3 rounded-full transition-all duration-200 text-xs uppercase tracking-widest font-bold cursor-pointer hover:scale-[1.01] active:scale-99"
-              >
-                Delete Account
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+        </span>
+        {dirty && (
+          <button
+            type="button"
+            className="p-btn quiet"
+            onClick={() => edit({})}
+            disabled={saving}
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          className="p-btn primary"
+          disabled={!dirty || invalidName || invalidEmail || saving}
+        >
+          {saving ? "Saving…" : "Save changes"}
+        </button>
+      </footer>
+    </form>
   );
-};
+}
 
-export default Profile;
+function Plan({ tier }: { tier: DbUser["tier"] }) {
+  return (
+    <section className="profile-panel profile-plan" data-tier={tier}>
+      <div>
+        <h2>Your plan</h2>
+        <strong>{tier[0] + tier.slice(1).toLowerCase()}</strong>
+      </div>
+      <UpgradeButton className="p-btn" />
+    </section>
+  );
+}
+
+function Workspace({ artist, owner }: { artist?: Artist; owner: boolean }) {
+  return (
+    <section className="profile-panel profile-artist">
+      <h2>
+        <MicrophoneStage /> Artist profile
+      </h2>
+      {artist ? (
+        <>
+          <div className="profile-artist-name">
+            <span className="profile-cover" aria-hidden="true">
+              {Array.from(artist.artistName).slice(0, 2).join("").toUpperCase()}
+            </span>
+            <div>
+              <strong>
+                {artist.artistName}{" "}
+                {artist.verified && (
+                  <SealCheck aria-label="Verified artist" weight="fill" />
+                )}
+              </strong>
+              <p>{owner ? "Owner" : "Manager"}</p>
+            </div>
+          </div>
+          <div className="profile-links">
+            <Link to="/dashboard">
+              Open studio <ArrowUpRight />
+            </Link>
+            <Link to={"/artist/" + encodeURIComponent(artist.artistName)}>
+              View public profile <ArrowUpRight />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Set up an artist profile to upload tracks and release albums.</p>
+          <Link to="/artist/create">
+            <Plus /> Create artist profile
+          </Link>
+        </>
+      )}
+    </section>
+  );
+}
+
+function AccountActions({ saving }: { saving: boolean }) {
+  const { getAccessTokenSilently, logout } = useAuth0();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function remove() {
+    setBusy(true);
+    try {
+      const response = await authenticatedFetch(
+        getAccessTokenSilently,
+        getApiBaseUrl() + "/user",
+        { method: "DELETE" },
+      );
+      if (!response.ok)
+        throw new Error("Could not delete your account. Try again.");
+      await logout({ logoutParams: { returnTo: window.location.origin } });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="profile-management">
+      <h2>Account management</h2>
+      <button
+        disabled={saving}
+        onClick={() => {
+          setError("");
+          setConfirming(true);
+        }}
+      >
+        <Trash /> Delete account
+      </button>
+      {confirming && (
+        <StudioDialog
+          title="Delete your account?"
+          close={() => setConfirming(false)}
+          busy={busy}
+        >
+          <p>
+            This permanently deletes your account, playlists and any artist
+            profile you own, including its tracks, albums and followers. You
+            can’t undo this.
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <footer>
+            <button
+              className="p-btn"
+              disabled={busy}
+              onClick={() => setConfirming(false)}
+            >
+              Cancel
+            </button>
+            <button
+              className="p-btn destructive"
+              disabled={busy}
+              onClick={remove}
+            >
+              {busy ? "Deleting…" : "Delete account"}
+            </button>
+          </footer>
+        </StudioDialog>
+      )}
+    </section>
+  );
+}
+
+export default function Profile() {
+  const { dbUser, activeProfile, refreshUser, error } = useUser();
+  const [saving, setSaving] = useState(false);
+  const owned = dbUser?.artistProfile;
+  const artist =
+    dbUser?.managedProfiles?.find((p) => p.id === activeProfile?.id) ??
+    owned ??
+    dbUser?.managedProfiles?.[0];
+  const owner = !!artist && artist.id === owned?.id;
+  return (
+    <>
+      <Navbar backPath="/dashboard" breadcrumbs={[{ label: "User Profile" }]} />
+      <main className="profile-page">
+        {dbUser ? (
+          <>
+            <Identity
+              user={dbUser}
+              role={owner ? "Artist" : artist ? "Artist manager" : "Listener"}
+            />
+            <div className="profile-grid">
+              <PersonalDetails
+                key={dbUser.id}
+                user={dbUser}
+                saving={saving}
+                setSaving={setSaving}
+              />
+              <aside aria-label="Plan and artist profile">
+                <Plan tier={dbUser.tier} />
+                <Workspace artist={artist} owner={owner} />
+              </aside>
+            </div>
+            <ApiKeyManager key={dbUser.id} />
+            <AccountActions saving={saving} />
+          </>
+        ) : error ? (
+          <div className="profile-panel">
+            <p role="alert">Couldn’t load your profile.</p>
+            <button className="p-btn" onClick={refreshUser}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className="profile-panel" role="status">
+            Loading your profile…
+          </div>
+        )}
+      </main>
+    </>
+  );
+}

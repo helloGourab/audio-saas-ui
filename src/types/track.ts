@@ -1,8 +1,8 @@
 export interface Track {
-  artistName?: string;
-  coverArtUrl?: string | null;
-  artist?: { artistName: string } | null;
-  album?: { coverArtUrl: string | null } | null;
+  artistName: string;
+  albumTitle: string | null;
+  playlist?: Pick<Playlist, "id" | "name">;
+  coverArtUrl: string | null;
   id: string;
   artistId: string;
   albumId: string | null;
@@ -47,6 +47,11 @@ export interface PublicArtistProfile {
   };
 }
 
+// Album details may supply these fields once on the parent release.
+type ReleaseMetadata = "artistName" | "albumTitle" | "coverArtUrl";
+export type AlbumTrack = Omit<Track, ReleaseMetadata> &
+  Partial<Pick<Track, ReleaseMetadata>>;
+
 export interface Album {
   id: string;
   artistId: string;
@@ -56,10 +61,11 @@ export interface Album {
   status: "DRAFT" | "PUBLISHED";
   createdAt: string;
   deletedAt: string | null;
-  tracks?: Track[];
+  tracks?: AlbumTrack[];
 }
 
 export interface Playlist {
+  creatorName?: string;
   id: string;
   userId: string;
   name: string;

@@ -20,13 +20,14 @@ export interface Catalog {
 }
 type Result =
   | { catalog: Catalog }
+  | { artistMissing: true }
   | { profile: PublicArtistProfile }
   | { data: Playlist[]; hasMore: boolean; nextCursor: string };
 interface CatalogRequest {
   mode: Mode;
   query: string;
   cursor?: string;
-  refresh?: boolean;
+  debounce?: boolean;
 }
 
 export function useCatalog() {
@@ -36,9 +37,9 @@ export function useCatalog() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function search(next?: CatalogRequest) {
-    setRequest(next);
-    if (!next?.cursor && !next?.refresh) setResult(undefined);
+  function search(next?: CatalogRequest, debounce = false) {
+    setRequest(next && { ...next, debounce });
+    if (!next?.cursor) setResult(undefined);
     setError("");
     setLoading(!!next);
   }
@@ -61,6 +62,7 @@ export function useCatalog() {
             /* Public searches can continue as a guest. */
           }
         }
+        if (signal.aborted) return;
         const params = new URLSearchParams({ limit: "10" });
         if (query) params.set("search", query);
         if (cursor) params.set("cursor", cursor);
@@ -76,11 +78,9 @@ export function useCatalog() {
         });
         if (signal.aborted) return;
         if (!response.ok) {
-          setError(
-            mode === "Artists" && response.status === 404
-              ? "Artist not found. Check the exact handle."
-              : "Couldn’t load results.",
-          );
+          if (mode === "Artists" && response.status === 404)
+            setResult({ artistMissing: true });
+          else setError("Couldn’t load results.");
           return;
         }
         const data = await response.json();
@@ -101,19 +101,12 @@ export function useCatalog() {
         if (!signal.aborted) setLoading(false);
       }
     }
-    const timer = setTimeout(load, mode === "Global" ? 300 : 0);
+    const timer = setTimeout(load, request.debounce ? 300 : 0);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
   }, [request, isAuthenticated, getAccessTokenSilently]);
 
-  // A like or follow may finish after the visitor has switched searches.
-  function refreshProfile() {
-    setRequest((current) =>
-      current && current === request ? { ...current, refresh: true } : current,
-    );
-  }
-
-  return { search, request, result, loading, error, refreshProfile };
+  return { search, request, result, loading, error };
 }

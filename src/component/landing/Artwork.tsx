@@ -1,3 +1,4 @@
+import "./listen.css";
 import { useState } from "react";
 import { VinylRecord } from "@phosphor-icons/react";
 
@@ -41,7 +42,7 @@ export default function Artwork({
       }}
     >
       {artist ? (
-        name.trim().slice(0, 2).toUpperCase()
+        Array.from(name.trim().toUpperCase()).slice(0, 2).join("")
       ) : (
         <VinylRecord size="60%" weight="duotone" />
       )}

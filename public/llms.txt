@@ -1,0 +1,34 @@
+# AudioSaaS
+
+> AudioSaaS is an audio streaming, creator publishing, playlist, and developer API platform.
+
+Use this index to navigate public pages, plan details, legal policies, and developer resources for AudioSaaS. Replace `http://localhost:5173` with the deployed domain when hosted publicly.
+
+## Core Pages
+
+- [Explore & Search](http://localhost:5173/): Discover tracks, artists, and public playlists with live catalog search and playback.
+- [Plans & Pricing](http://localhost:5173/pricing): Compare Free, Lite, and Pro plans and their playlist, track, privacy, and manager limits.
+- [About](http://localhost:5173/about): Overview of platform features, plans, developer API access, and source repositories.
+- [Contact](http://localhost:5173/contact): Direct email contact (`mondalgourab140@gmail.com`) and GitHub repository links.
+
+## Legal & Policies
+
+- [Privacy Policy](http://localhost:5173/privacy): Data collected, third-party service providers, visibility rules, and account deletion.
+- [Cookie & Storage Policy](http://localhost:5173/cookies): Essential sign-in cookies and browser storage used by AudioSaaS.
+- [Terms of Service](http://localhost:5173/terms): Account rules, upload rights, billing, fair use, and liability.
+- [Acceptable Use](http://localhost:5173/acceptable-use): Allowed content, prohibited conduct, and enforcement.
+- [Copyright & Takedowns](http://localhost:5173/copyright): Creator rights responsibility and how to submit a takedown request.
+- [Security](http://localhost:5173/security): Account, API key, and payment protections plus vulnerability reporting.
+
+## Developer & Machine-Readable Resources
+
+- [Full Context Pack](http://localhost:5173/llms-full.txt): Single Markdown document containing the complete text of AudioSaaS's public overview, plans, policies, and contact info.
+- [Site Map](http://localhost:5173/sitemap): Human-readable directory of all public, studio, legal, and resource URLs.
+- [XML Sitemap](http://localhost:5173/sitemap.xml): Search-engine sitemap of indexable public pages.
+- [robots.txt](http://localhost:5173/robots.txt): Crawler directives for public and private routes.
+- [security.txt](http://localhost:5173/.well-known/security.txt): RFC 9116 vulnerability disclosure metadata.
+
+## Optional
+
+- [Frontend Source Code](https://github.com/helloGourab/audio-saas-ui): Public GitHub repository for the web UI.
+- [Backend Source Code](https://github.com/assignment-sets/audio-saas-backend): Public GitHub repository for the backend API (MIT License).

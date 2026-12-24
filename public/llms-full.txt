@@ -1,0 +1,179 @@
+# AudioSaaS
+
+> AudioSaaS is an audio streaming, creator publishing, playlist, and developer API platform.
+
+This document compiles the public overview, plans, policies, and contact details for AudioSaaS into a single Markdown file for agents and language models.
+
+Last updated: December 21, 2026
+Contact: mondalgourab140@gmail.com
+Base URL (placeholder): http://localhost:5173
+
+---
+
+## About AudioSaaS
+
+AudioSaaS brings audio streaming, creator publishing, playlists, and developer APIs together in one platform.
+
+### Key Features
+
+- **Streaming**: Smooth adaptive audio playback that adjusts automatically to connection speed.
+- **Creator Studio**: Upload tracks, organize albums, manage drafts before publishing, and delegate artist profile managers.
+- **Playlists & Search**: Build public or private playlists and search across tracks, artists, albums, and playlists.
+- **Developer API**: Generate API keys from your account profile to integrate catalog search and playlist features into your own apps.
+
+### Plans & Limits
+
+| Plan | Price | Playlists | Tracks per playlist | Private playlists | Managers per artist |
+| --- | --- | --- | --- | --- | --- |
+| Free | $0 / month | 3 | 15 | Public only | 1 |
+| Lite | $5 / month | 20 | 100 | Public and private | 2 |
+| Pro | $15 / month | Unlimited | Unlimited | Public and private | 5 |
+
+Plans and metered API billing are handled through Stripe. You can upgrade, downgrade, or cancel through the billing portal.
+
+### Developer API
+
+Create and revoke API keys from your profile (`/profile`). API documentation is available from the API server when running.
+
+### Source Code & License
+
+- Frontend: https://github.com/helloGourab/audio-saas-ui
+- Backend: https://github.com/assignment-sets/audio-saas-backend
+- License: MIT License (Copyright 2026 assignment-sets)
+
+---
+
+## Site Routes
+
+### Public Pages
+- `/` — Explore & Search
+- `/pricing` — Plans & Pricing
+- `/about` — About AudioSaaS
+- `/contact` — Contact
+- `/sitemap` — Site Map
+- `/privacy` — Privacy Policy
+- `/cookies` — Cookie & Storage Policy
+- `/terms` — Terms of Service
+- `/acceptable-use` — Acceptable Use
+- `/copyright` — Copyright & Takedowns
+- `/security` — Security
+
+### Dynamic Public URL Patterns
+- `/artist/:artistName` — Public Artist Profile
+- `/playlist/:id` — Public Playlist
+
+### Authenticated Account & Studio Pages
+- `/dashboard` — Creator Studio / Dashboard (sign-in required)
+- `/profile` — Account Profile, Billing & API Keys (sign-in required)
+- `/artist/create` — Create Artist Profile (sign-in required)
+
+### Checkout Redirect Routes
+- `/payment/success` — Payment Success
+- `/payment/failure` — Payment Canceled / Failure
+
+### Machine-Readable Files
+- `/llms.txt` — LLM site index
+- `/llms-full.txt` — Full Markdown context pack
+- `/sitemap.xml` — XML sitemap
+- `/robots.txt` — Crawler directives
+- `/.well-known/security.txt` — Vulnerability disclosure metadata
+
+---
+
+## Privacy Policy
+
+### Data We Collect
+- **Account info**: Email address and display name.
+- **Creator & library content**: Artist profiles, tracks, albums, playlists, likes, follows, and basic play counts.
+- **Billing records**: Subscription status and payment references handled via Stripe. AudioSaaS does not store card numbers.
+- **API keys**: Key labels and creation dates only. Secret keys are hashed and never stored in plaintext.
+- **Security logs**: Basic request details such as IP address and URL, used for security and rate limiting.
+
+### Service Providers
+AudioSaaS uses third-party providers to operate:
+- **Auth0**: Account sign-in and authentication.
+- **Stripe**: Subscriptions, metered billing, and payment processing.
+- **Cloud object storage**: Audio file hosting and streaming delivery.
+- **Google Fonts**: Typography (`Plus Jakarta Sans`).
+
+AudioSaaS does not use advertising trackers or third-party analytics.
+
+### Public vs. Private Data
+- **Public**: Artist profiles, published tracks and albums, public playlists, follower display names, and aggregate like/play counts.
+- **Private**: Email address, draft albums, private playlists, delegated manager lists, billing records, and API keys.
+
+### Account Deletion
+You can delete your account anytime from `/profile`. Deleting your account removes your profile and personal records. To cancel billing or request removal of stored audio files or copies, email `mondalgourab140@gmail.com`.
+
+---
+
+## Cookie & Storage Policy
+
+AudioSaaS uses no advertising or analytics cookies — only essential sign-in cookies and browser storage.
+
+- **Essential sign-in cookies** (set by Auth0): `auth0.*.is.authenticated` and `_legacy_auth0.*.is.authenticated`, used to track authentication state.
+- **Browser local storage**: Auth0 session entries (`@@auth0spajs@@::*`) to keep you signed in, and the optional `API_BASE_URL` setting for switching the API endpoint.
+
+Third-party services (Auth0 during sign-in, Stripe during checkout/billing, Google Fonts, audio hosting, and creator-supplied cover images) may set their own cookies or receive standard request metadata. Clearing site data in your browser settings removes these entries and signs you out.
+
+---
+
+## Terms of Service
+
+- **Accounts**: Keep your login credentials and API keys private. You are responsible for activity under your account and any delegated managers.
+- **Content**: Only upload audio and link artwork you have the rights to use. By uploading, you grant AudioSaaS permission to host, process, and stream it on the platform.
+- **Billing**: Paid plans (Free, Lite, Pro) and metered API usage are billed through Stripe. Change or cancel plans anytime through the billing portal. Card details are never stored by AudioSaaS.
+- **Fair Use**: Respect plan limits and API rate limits. Do not scrape, abuse endpoints, or disrupt playback.
+- **Termination**: Accounts may be suspended for policy violations or deleted anytime by the account owner.
+- **Liability**: AudioSaaS is provided "as is" without warranties, to the fullest extent permitted by law.
+
+---
+
+## Acceptable Use
+
+### Prohibited Content
+- Copyrighted audio or artwork you do not have permission to share.
+- Malware or spoofed non-audio files.
+- Illegal, abusive, or harassing material.
+- Impersonating other artists or misrepresenting identity.
+
+### Prohibited Conduct
+- Scraping or automated harvesting.
+- Bypassing rate limits or abusing API endpoints.
+- Artificially inflating play counts or likes.
+- Probing other accounts, sessions, or API keys.
+
+Content violating these rules may be removed and accounts suspended. Report issues to `mondalgourab140@gmail.com`.
+
+---
+
+## Copyright & Takedowns
+
+Creators are responsible for holding rights or licenses to the audio they upload and any artwork URLs they attach.
+
+To submit a takedown request, email `mondalgourab140@gmail.com` with:
+1. Identification of the copyrighted work.
+2. The AudioSaaS URL, artist handle, or item ID.
+3. Your contact information.
+4. A good-faith statement that the use is unauthorized and that your notice is accurate.
+
+Valid notices are reviewed and removed; repeat violations may lead to account suspension. If content was removed in error, email `mondalgourab140@gmail.com`.
+
+---
+
+## Security
+
+- **Account access**: OAuth sign-in and scoped access permissions.
+- **API keys**: Shown once on creation and stored hashed.
+- **Payments**: Handled directly by Stripe; card numbers are never stored by AudioSaaS.
+- **Abuse protection**: Rate limiting and strict input validation.
+
+To report a security issue responsibly, email `mondalgourab140@gmail.com` with steps to reproduce and avoid accessing other users' data or disrupting service. See `/.well-known/security.txt`.
+
+---
+
+## Contact
+
+- Email: mondalgourab140@gmail.com
+- Frontend GitHub: https://github.com/helloGourab/audio-saas-ui
+- Backend GitHub: https://github.com/assignment-sets/audio-saas-backend

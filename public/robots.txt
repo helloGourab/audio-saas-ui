@@ -1,0 +1,9 @@
+# Replace http://localhost:5173 with your production domain when deployed.
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /artist/create
+Disallow: /payment/
+
+Sitemap: http://localhost:5173/sitemap.xml

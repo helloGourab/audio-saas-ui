@@ -1,0 +1,6 @@
+# RFC 9116 security.txt — replace http://localhost:5173 when deployed.
+Contact: mailto:mondalgourab140@gmail.com
+Expires: 2027-12-21T23:59:59.000Z
+Preferred-Languages: en
+Canonical: http://localhost:5173/.well-known/security.txt
+Policy: http://localhost:5173/security

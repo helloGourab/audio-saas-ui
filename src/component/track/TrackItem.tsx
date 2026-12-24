@@ -1,16 +1,24 @@
-import { useState, useEffect } from "react";
+import { useTrackLike } from "../../hooks/useTrackLike";
+import { useId, useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { authenticatedFetch } from "../../utils/authenticatedFetch";
 import { getApiBaseUrl } from "../../utils/api";
 import type { Track } from "../../types/track";
 import { getErrorMessage } from "../../utils/getErrorMessage";
-import PlayButton from "./PlayButton";
-import LikeButton from "./LikeButton";
-import EngagementBar from "./EngagementBar";
-import TrackCard from "./TrackCard";
+import Artwork from "../landing/Artwork";
+import StudioDialog from "../dashboard/StudioDialog";
+
 import { useUser } from "../../context/UserContext";
 import AddToPlaylistDropdown from "./AddToPlaylistDropdown";
-import { Pencil, Trash, X, Check } from "@phosphor-icons/react";
+import {
+  Pencil,
+  Trash,
+  Play,
+  Pause,
+  Heart,
+  DotsThree,
+  Clock,
+} from "@phosphor-icons/react";
 
 interface TrackItemProps {
   track: Track;
@@ -18,8 +26,6 @@ interface TrackItemProps {
   onPlayTrack: (track: Track) => void;
   onUpdateSuccess: () => void;
   onDeleteSuccess: () => void;
-  isLiked?: boolean;
-  onLikeToggle: () => void;
 }
 
 export default function TrackItem({
@@ -28,57 +34,25 @@ export default function TrackItem({
   onPlayTrack,
   onUpdateSuccess,
   onDeleteSuccess,
-  isLiked = false,
-  onLikeToggle,
 }: TrackItemProps) {
   const { getAccessTokenSilently } = useAuth0();
   const { isOwner } = useUser();
 
+  const id = useId();
   // Edit State
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(track.title);
   const [editTrackNumber, setEditTrackNumber] = useState<number | "">(
-    track.trackNumber || ""
+    track.trackNumber || "",
   );
 
-  // Optimistic Like State
-  const [localIsLiked, setLocalIsLiked] = useState(isLiked);
-  const [localLikeCount, setLocalLikeCount] = useState(track.likeCount);
-
-  useEffect(() => {
-    setLocalIsLiked(isLiked);
-    setLocalLikeCount(track.likeCount);
-  }, [isLiked, track.likeCount]);
-
-  const handleLikeToggle = async () => {
-    const nextIsLiked = !localIsLiked;
-    const nextLikeCount = nextIsLiked ? localLikeCount + 1 : localLikeCount - 1;
-
-    setLocalIsLiked(nextIsLiked);
-    setLocalLikeCount(nextLikeCount);
-
-    try {
-      const baseUrl = getApiBaseUrl();
-      const method = localIsLiked ? "DELETE" : "POST";
-      const response = await authenticatedFetch(
-        getAccessTokenSilently,
-        `${baseUrl}/track/${track.id}/like`,
-        {
-          method,
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to update like status`);
-      }
-
-      onLikeToggle();
-    } catch (error: unknown) {
-      setLocalIsLiked(localIsLiked);
-      setLocalLikeCount(localLikeCount);
-      alert(`Like action failed: ${getErrorMessage(error)}`);
-    }
-  };
+  const {
+    isLiked,
+    likeCount,
+    saving,
+    toggle: handleLikeToggle,
+    error,
+  } = useTrackLike(track);
 
   const handleDelete = async () => {
     if (!confirm("Are you sure you want to delete this track?")) return;
@@ -90,7 +64,7 @@ export default function TrackItem({
         `${baseUrl}/track/${track.id}`,
         {
           method: "DELETE",
-        }
+        },
       );
 
       if (!response.ok) {
@@ -117,7 +91,7 @@ export default function TrackItem({
             title: editTitle,
             trackNumber: editTrackNumber ? Number(editTrackNumber) : null,
           }),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -139,102 +113,156 @@ export default function TrackItem({
 
   const isCurrentPlaying = currentPlayingTrackId === track.id;
 
+  const ready = track.state === "ready";
+  const Playback = isCurrentPlaying ? Pause : Play;
+  const duration = Math.floor(track.durationSeconds);
   return (
-    <div className="font-spotify-ui select-none">
-      {isEditing ? (
-        // EDIT MODE
-        <div className="p-4 bg-spotify-surface border border-spotify-border/40 rounded-xl space-y-4 shadow-spotify-heavy">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="space-y-1">
-              <label className="block text-[9px] font-black text-spotify-text-muted uppercase tracking-widest pl-1">Title</label>
+    <div className="song" data-playing={isCurrentPlaying}>
+      <button
+        className="listen"
+        aria-label={`${isCurrentPlaying ? "Pause" : "Play"} ${track.title}`}
+        disabled={!ready}
+        onClick={() => onPlayTrack(track)}
+      >
+        <Artwork name={track.title} src={track.coverArtUrl} className="cover" />
+        <Playback size={17} weight="fill" />
+      </button>
+      <div className="min-w-0">
+        <strong className="block truncate" title={track.title}>
+          {track.title}
+        </strong>
+        {error && (
+          <small role="alert" className="text-red-300">
+            {error}
+          </small>
+        )}
+        {!ready && (
+          <small
+            className={
+              track.state === "failed" ? "text-red-400" : "text-amber-300"
+            }
+          >
+            {track.state}
+          </small>
+        )}
+      </div>
+      <span className="duration">
+        <Clock size={13} />
+        {Math.floor(duration / 60)}:{String(duration % 60).padStart(2, "0")}
+      </span>
+      <span className="plays">
+        <Play size={12} weight="fill" />
+        {track.playCount?.toLocaleString() ?? "—"}
+      </span>
+      <button
+        className="heart"
+        disabled={saving}
+        aria-label={`${isLiked ? "Unlike" : "Like"} ${track.title}, ${likeCount} likes`}
+        aria-pressed={isLiked}
+        onClick={handleLikeToggle}
+      >
+        <Heart size={18} weight={isLiked ? "fill" : "regular"} />
+        {likeCount}
+      </button>
+      <div className="plus">
+        {ready && <AddToPlaylistDropdown landing trackId={track.id} />}
+      </div>
+      <button
+        className="round more"
+        popoverTarget={id}
+        onClick={(e) => {
+          const menu = e.currentTarget.popoverTargetElement as HTMLElement;
+          const { top, bottom, right } =
+            e.currentTarget.getBoundingClientRect();
+          menu.style.right = Math.max(10, window.innerWidth - right) + "px";
+          menu.style.top =
+            Math.max(
+              76,
+              Math.min(
+                top > 190 ? top - 110 : bottom + 6,
+                window.innerHeight - 230,
+              ),
+            ) + "px";
+        }}
+        aria-label={`Actions for ${track.title}`}
+      >
+        <DotsThree size={24} weight="bold" />
+      </button>
+      <div
+        className="song-menu"
+        popover="auto"
+        id={id}
+        onToggle={(e) => {
+          const menu = e.currentTarget;
+          if (!menu.matches(":popover-open")) return;
+          const controller = new AbortController();
+          const hide = () => menu.hidePopover();
+          window.addEventListener("scroll", hide, {
+            signal: controller.signal,
+          });
+          window.addEventListener("resize", hide, {
+            signal: controller.signal,
+          });
+          menu.addEventListener("beforetoggle", () => controller.abort(), {
+            once: true,
+          });
+        }}
+      >
+        <button
+          onClick={(e) => {
+            e.currentTarget.parentElement?.hidePopover();
+            setEditTitle(track.title);
+            setEditTrackNumber(track.trackNumber ?? "");
+            setIsEditing(true);
+          }}
+        >
+          <Pencil />
+          Edit track
+        </button>
+        {isOwner && (
+          <button
+            className="text-red-300"
+            onClick={(e) => {
+              e.currentTarget.parentElement?.hidePopover();
+              handleDelete();
+            }}
+          >
+            <Trash />
+            Delete track
+          </button>
+        )}
+      </div>
+      {isEditing && (
+        <StudioDialog title="Edit track" close={cancelEdit}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleUpdate();
+            }}
+          >
+            <label>
+              Title
               <input
-                type="text"
+                required
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                className="w-full bg-spotify-mid-dark border border-transparent rounded-full px-4 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-spotify-green focus:bg-spotify-surface transition"
               />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-[9px] font-black text-spotify-text-muted uppercase tracking-widest pl-1">Track #</label>
+            </label>
+            <label>
+              Track number
               <input
                 type="number"
                 value={editTrackNumber}
                 onChange={(e) =>
                   setEditTrackNumber(
-                    e.target.value === "" ? "" : Number(e.target.value)
+                    e.target.value === "" ? "" : Number(e.target.value),
                   )
                 }
-                placeholder="Track Number"
-                className="w-full bg-spotify-mid-dark border border-transparent rounded-full px-4 py-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-spotify-green focus:bg-spotify-surface transition"
               />
-            </div>
-          </div>
-          <div className="flex gap-2.5">
-            <button
-              onClick={handleUpdate}
-              className="bg-spotify-green hover:bg-spotify-green-hover text-black px-5 py-2.5 rounded-full transition-all duration-200 text-[10px] font-black uppercase tracking-wider cursor-pointer hover:scale-[1.03] active:scale-97 flex items-center gap-1 shadow-spotify-medium"
-            >
-              <Check size={12} weight="bold" />
-              <span>Save</span>
-            </button>
-            <button
-              onClick={cancelEdit}
-              className="bg-spotify-mid-dark hover:bg-spotify-surface-hover text-spotify-text-muted hover:text-white border border-spotify-border px-5 py-2.5 rounded-full transition-all duration-200 text-[10px] font-black uppercase tracking-wider cursor-pointer hover:scale-[1.03] active:scale-97 flex items-center gap-1"
-            >
-              <X size={12} weight="bold" />
-              <span>Cancel</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        // VIEW MODE (using composable TrackCard)
-        <TrackCard
-          title={track.title}
-          trackNumber={track.trackNumber}
-          isCurrentPlaying={isCurrentPlaying}
-          playButton={
-            <PlayButton
-              isPlaying={isCurrentPlaying}
-              onClick={() => onPlayTrack(track)}
-              disabled={track.state !== "ready"}
-            />
-          }
-          likeButton={
-            <LikeButton
-              isLiked={localIsLiked}
-              onClick={handleLikeToggle}
-            />
-          }
-          engagementBar={
-            <EngagementBar
-              durationSeconds={track.durationSeconds}
-              playCount={track.playCount}
-              likeCount={localLikeCount}
-              state={track.state}
-            />
-          }
-          actions={
-            <div className="flex items-center gap-2">
-              {track.state === "ready" && <AddToPlaylistDropdown trackId={track.id} />}
-              <button
-                onClick={() => setIsEditing(true)}
-                className="bg-spotify-mid-dark hover:bg-spotify-surface-hover text-white border border-spotify-border px-4 py-2 rounded-full transition-all duration-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer hover:scale-[1.03] active:scale-97"
-              >
-                <Pencil size={11} weight="bold" />
-                <span>Edit</span>
-              </button>
-              {isOwner && (
-                <button
-                  onClick={handleDelete}
-                  className="bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 px-4 py-2 rounded-full transition-all duration-200 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer hover:scale-[1.03] active:scale-97"
-                >
-                  <Trash size={11} weight="bold" />
-                  <span>Delete</span>
-                </button>
-              )}
-            </div>
-          }
-        />
+            </label>
+            <button type="submit">Save changes</button>
+          </form>
+        </StudioDialog>
       )}
     </div>
   );

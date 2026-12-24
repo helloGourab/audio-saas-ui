@@ -4,7 +4,6 @@ import { authenticatedFetch } from "../../utils/authenticatedFetch";
 import { getApiBaseUrl } from "../../utils/api";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import type { ArtistProfile } from "../../types/track";
-import { Pencil } from "@phosphor-icons/react";
 
 interface ArtistEditFormProps {
   artistProfile: ArtistProfile;
@@ -41,7 +40,7 @@ export default function ArtistEditForm({
             artistName,
             bio: bio.trim() || null,
           }),
-        }
+        },
       );
 
       const data = await response.json();
@@ -50,9 +49,7 @@ export default function ArtistEditForm({
         throw new Error(data.error || "Failed to update artist profile");
       }
 
-      setStatus("Profile updated successfully!");
       onUpdateSuccess();
-      setTimeout(() => setStatus(""), 3000);
     } catch (err: unknown) {
       setStatus(`Error: ${getErrorMessage(err)}`);
     } finally {
@@ -61,17 +58,17 @@ export default function ArtistEditForm({
   };
 
   return (
-    <div className="bg-spotify-surface border border-spotify-border/40 p-6 rounded-xl shadow-spotify-heavy font-spotify-ui select-none">
-      <h3 className="text-xs font-extrabold text-spotify-text-muted uppercase tracking-widest mb-4 pb-2 border-b border-spotify-border/40 flex items-center gap-1.5">
-        <Pencil size={16} weight="bold" className="text-spotify-green" />
-        <span>Edit Artist Details</span>
-      </h3>
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <div>
+      <form onSubmit={handleSubmit}>
         <div className="space-y-1.5">
-          <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+          <label
+            htmlFor="ArtistEditForm1"
+            className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+          >
             Artist Screen Name
           </label>
           <input
+            id="ArtistEditForm1"
             type="text"
             required
             minLength={2}
@@ -84,10 +81,14 @@ export default function ArtistEditForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+          <label
+            htmlFor="ArtistEditForm2"
+            className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+          >
             Bio
           </label>
           <textarea
+            id="ArtistEditForm2"
             maxLength={500}
             rows={4}
             value={bio}
@@ -107,7 +108,7 @@ export default function ArtistEditForm({
       </form>
 
       {status && (
-        <div className="mt-4 p-3.5 bg-spotify-mid-dark border border-spotify-border/40 rounded-xl text-xs text-spotify-green font-bold uppercase tracking-wider text-center animate-pulse">
+        <div role="alert" className="mt-4">
           {status}
         </div>
       )}

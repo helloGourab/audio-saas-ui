@@ -4,14 +4,16 @@ import { getApiBaseUrl } from "../../utils/api";
 import { authenticatedFetch } from "../../utils/authenticatedFetch";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 import type { ArtistProfile, Album } from "../../types/track";
-import { Disc } from "@phosphor-icons/react";
 
 interface AlbumFormProps {
   artistProfile: ArtistProfile;
   onSuccess: (newAlbum: Album) => void;
 }
 
-export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) {
+export default function AlbumForm({
+  artistProfile,
+  onSuccess,
+}: AlbumFormProps) {
   const { getAccessTokenSilently } = useAuth0();
   const [title, setTitle] = useState("");
   const [coverArtUrl, setCoverArtUrl] = useState("");
@@ -29,7 +31,7 @@ export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) 
     try {
       const token = await getAccessTokenSilently();
       const baseUrl = getApiBaseUrl();
-      
+
       const payload = {
         artistId: artistProfile.id,
         title: title.trim(),
@@ -47,7 +49,7 @@ export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) 
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(payload),
-        }
+        },
       );
 
       const data = await response.json();
@@ -68,18 +70,17 @@ export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) 
   };
 
   return (
-    <div className="bg-spotify-surface border border-spotify-border/40 p-6 rounded-xl shadow-spotify-heavy font-spotify-ui select-none relative overflow-hidden">
-      <h3 className="text-xs font-extrabold text-spotify-text-muted uppercase tracking-widest mb-4 pb-2 border-b border-spotify-border/40 flex items-center gap-1.5">
-        <Disc size={16} weight="fill" className="text-spotify-green animate-spin-slow" />
-        <span>Create Album (Draft Mode)</span>
-      </h3>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <div>
+      <form onSubmit={handleSubmit}>
         <div className="space-y-1.5">
-          <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+          <label
+            htmlFor="AlbumForm1"
+            className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+          >
             Album Title <span className="text-red-500">*</span>
           </label>
           <input
+            id="AlbumForm1"
             type="text"
             required
             placeholder="e.g. Midnight Memories"
@@ -91,10 +92,14 @@ export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) 
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+            <label
+              htmlFor="AlbumForm2"
+              className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+            >
               Cover Art URL (Optional)
             </label>
             <input
+              id="AlbumForm2"
               type="url"
               placeholder="https://example.com/cover.jpg"
               value={coverArtUrl}
@@ -104,10 +109,14 @@ export default function AlbumForm({ artistProfile, onSuccess }: AlbumFormProps) 
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+            <label
+              htmlFor="AlbumForm3"
+              className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+            >
               Release Date (Optional)
             </label>
             <input
+              id="AlbumForm3"
               type="date"
               value={releaseDate}
               onChange={(e) => setReleaseDate(e.target.value)}

@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import Artwork from "../landing/Artwork";
+import { useState, useEffect, useEffectEvent } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { getApiBaseUrl } from "../../utils/api";
 import { authenticatedFetch } from "../../utils/authenticatedFetch";
 import { getErrorMessage } from "../../utils/getErrorMessage";
-import type { Album, Track } from "../../types/track";
+import type { Album, AlbumTrack, Track } from "../../types/track";
 import {
   CaretLeft,
   CaretUp,
@@ -16,21 +17,19 @@ import {
   Disc,
   MusicNotes,
   ShieldCheck,
-  Check
+  Check,
 } from "@phosphor-icons/react";
 
 interface AlbumEditProps {
   albumId: string;
   allArtistTracks: Track[];
   onBack: () => void;
-  onRefreshAlbums: () => void;
 }
 
 export default function AlbumEdit({
   albumId,
   allArtistTracks,
   onBack,
-  onRefreshAlbums,
 }: AlbumEditProps) {
   const { getAccessTokenSilently } = useAuth0();
 
@@ -46,7 +45,7 @@ export default function AlbumEdit({
   const [metaStatus, setMetaStatus] = useState("");
 
   // Tracks management state
-  const [tracksInAlbum, setTracksInAlbum] = useState<Track[]>([]);
+  const [tracksInAlbum, setTracksInAlbum] = useState<AlbumTrack[]>([]);
   const [selectedTrackToAdd, setSelectedTrackToAdd] = useState("");
   const [trackOrderDirty, setTrackOrderDirty] = useState(false);
   const [trackActionLoading, setTrackActionLoading] = useState(false);
@@ -68,7 +67,7 @@ export default function AlbumEdit({
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       if (!response.ok) {
@@ -93,8 +92,9 @@ export default function AlbumEdit({
     }
   };
 
+  const load = useEffectEvent(fetchAlbumDetails);
   useEffect(() => {
-    fetchAlbumDetails();
+    load();
   }, [albumId]);
 
   const handleSaveMetadata = async (e: React.FormEvent) => {
@@ -124,7 +124,7 @@ export default function AlbumEdit({
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(payload),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -133,7 +133,6 @@ export default function AlbumEdit({
       }
 
       setMetaStatus("Metadata saved successfully!");
-      onRefreshAlbums();
       setTimeout(() => setMetaStatus(""), 3000);
     } catch (err: unknown) {
       setMetaStatus(`Error: ${getErrorMessage(err)}`);
@@ -163,7 +162,7 @@ export default function AlbumEdit({
           body: JSON.stringify({
             addTrackIds: [selectedTrackToAdd],
           }),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -173,7 +172,6 @@ export default function AlbumEdit({
 
       setSelectedTrackToAdd("");
       await fetchAlbumDetails();
-      onRefreshAlbums();
     } catch (err: unknown) {
       alert(`Add track failed: ${getErrorMessage(err)}`);
     } finally {
@@ -184,7 +182,9 @@ export default function AlbumEdit({
   // Remove a track from the album
   const handleRemoveTrack = async (trackId: string) => {
     if (!album) return;
-    const confirmed = window.confirm("Are you sure you want to remove this track from the album?");
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this track from the album?",
+    );
     if (!confirmed) return;
 
     setTrackActionLoading(true);
@@ -205,7 +205,7 @@ export default function AlbumEdit({
           body: JSON.stringify({
             removeTrackIds: [trackId],
           }),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -214,7 +214,6 @@ export default function AlbumEdit({
       }
 
       await fetchAlbumDetails();
-      onRefreshAlbums();
     } catch (err: unknown) {
       alert(`Remove track failed: ${getErrorMessage(err)}`);
     } finally {
@@ -260,7 +259,7 @@ export default function AlbumEdit({
           body: JSON.stringify({
             trackOrder,
           }),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -281,7 +280,7 @@ export default function AlbumEdit({
     if (!album) return;
 
     const confirmed = window.confirm(
-      "Are you absolutely sure you want to PUBLISH this album? Once published, the tracklist becomes completely locked and immutable. You will only be able to edit the basic text/date metadata."
+      "Are you absolutely sure you want to PUBLISH this album? Once published, the tracklist becomes completely locked and immutable. You will only be able to edit the basic text/date metadata.",
     );
     if (!confirmed) return;
 
@@ -300,7 +299,7 @@ export default function AlbumEdit({
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       const data = await response.json();
@@ -310,7 +309,6 @@ export default function AlbumEdit({
       }
 
       await fetchAlbumDetails();
-      onRefreshAlbums();
     } catch (err: unknown) {
       setPublishError(getErrorMessage(err));
     } finally {
@@ -324,22 +322,28 @@ export default function AlbumEdit({
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const totalPlaytimeSeconds = tracksInAlbum.reduce((sum, t) => sum + t.durationSeconds, 0);
+  const totalPlaytimeSeconds = tracksInAlbum.reduce(
+    (sum, t) => sum + t.durationSeconds,
+    0,
+  );
   const totalPlaytimeMinutes = Math.round(totalPlaytimeSeconds / 60);
   const trackCountVal = tracksInAlbum.length;
 
   const isTrackCountValid = trackCountVal >= 7 && trackCountVal <= 30;
-  const isPlaytimeValid = totalPlaytimeSeconds >= 1200 && totalPlaytimeSeconds <= 9000;
+  const isPlaytimeValid =
+    totalPlaytimeSeconds >= 1200 && totalPlaytimeSeconds <= 9000;
 
   const tracksInAlbumIds = new Set(tracksInAlbum.map((t) => t.id));
   const addableTracks = allArtistTracks.filter(
-    (t) => t.state === "ready" && !tracksInAlbumIds.has(t.id)
+    (t) => t.state === "ready" && !tracksInAlbumIds.has(t.id),
   );
 
   if (loading && !album) {
     return (
       <div className="bg-spotify-surface border border-spotify-border/40 rounded-xl p-8 text-center font-spotify-ui select-none">
-        <p className="text-spotify-text-muted animate-pulse text-xs font-bold uppercase tracking-widest">Fetching album details...</p>
+        <p className="text-spotify-text-muted animate-pulse text-xs font-bold uppercase tracking-widest">
+          Fetching album details...
+        </p>
       </div>
     );
   }
@@ -347,7 +351,9 @@ export default function AlbumEdit({
   if (error || !album) {
     return (
       <div className="bg-spotify-surface border border-spotify-border/40 rounded-xl p-8 text-center space-y-4 font-spotify-ui select-none">
-        <p className="text-red-400 text-xs font-semibold uppercase tracking-wider">Failed to retrieve album details: {error || "Unknown error"}</p>
+        <p className="text-red-400 text-xs font-semibold uppercase tracking-wider">
+          Failed to retrieve album details: {error || "Unknown error"}
+        </p>
         <button
           onClick={onBack}
           className="bg-white hover:bg-spotify-text-highlight text-black font-extrabold px-6 py-2.5 rounded-full transition text-xs uppercase tracking-widest cursor-pointer"
@@ -359,10 +365,9 @@ export default function AlbumEdit({
   }
 
   const isPublished = album.status === "PUBLISHED";
-  const albumArt = coverArtUrl || `https://picsum.photos/seed/${album.id}/300/300`;
 
   return (
-    <div className="space-y-6 font-spotify-ui select-none">
+    <div className="editor space-y-5">
       {/* Header Panel */}
       <div className="flex justify-between items-center bg-spotify-surface border border-spotify-border/40 p-4 rounded-xl">
         <button
@@ -373,7 +378,6 @@ export default function AlbumEdit({
           <span>Back to Albums</span>
         </button>
         <div className="flex items-center gap-3">
-          <span className="text-[10px] text-spotify-text-muted font-bold font-mono">ID: {album.id}</span>
           <span
             className={`text-[9px] font-black px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${
               isPublished
@@ -386,21 +390,25 @@ export default function AlbumEdit({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="edit-grid">
         {/* Left Column: Metadata Forms */}
-        <div className="space-y-6 lg:col-span-1">
+        <div className="space-y-6 ">
           <div className="bg-spotify-surface border border-spotify-border/40 p-6 rounded-xl shadow-spotify-heavy space-y-5">
             <h3 className="text-xs font-extrabold text-spotify-text-muted uppercase tracking-widest pb-2 border-b border-spotify-border/40 flex items-center gap-1.5">
               <Disc size={16} weight="fill" className="text-spotify-green" />
-              <span>Album Metadata</span>
+              <span>Album details</span>
             </h3>
 
             <form onSubmit={handleSaveMetadata} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+                <label
+                  htmlFor="AlbumEdit1"
+                  className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+                >
                   Album Title
                 </label>
                 <input
+                  id="AlbumEdit1"
                   type="text"
                   required
                   value={title}
@@ -410,10 +418,14 @@ export default function AlbumEdit({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+                <label
+                  htmlFor="AlbumEdit2"
+                  className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+                >
                   Cover Art URL
                 </label>
                 <input
+                  id="AlbumEdit2"
                   type="url"
                   placeholder="https://example.com/cover.jpg"
                   value={coverArtUrl}
@@ -423,10 +435,14 @@ export default function AlbumEdit({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1">
+                <label
+                  htmlFor="AlbumEdit3"
+                  className="block text-[10px] font-extrabold text-spotify-text-muted uppercase tracking-widest pl-1"
+                >
                   Release Date
                 </label>
                 <input
+                  id="AlbumEdit3"
                   type="date"
                   value={releaseDate}
                   onChange={(e) => setReleaseDate(e.target.value)}
@@ -452,19 +468,23 @@ export default function AlbumEdit({
             {/* Album Cover Art Preview Widget */}
             <div className="pt-4 border-t border-spotify-border/40 flex justify-center">
               <div className="w-36 h-36 bg-spotify-mid-dark border border-spotify-border/40 rounded-xl flex items-center justify-center overflow-hidden shadow-spotify-heavy">
-                <img src={albumArt} alt="Cover Preview" className="w-full h-full object-cover" />
+                <Artwork
+                  src={coverArtUrl}
+                  name={title}
+                  className="w-full h-full object-cover"
+                />
               </div>
             </div>
           </div>
         </div>
 
         {/* Right Column: Tracklist & Publication */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className=" space-y-6">
           {/* Locked status banner */}
           {isPublished && (
             <div className="p-4 bg-spotify-green/10 rounded-xl border border-spotify-green/20 text-spotify-green font-extrabold text-xs uppercase tracking-widest flex items-center gap-2">
               <LockKey size={16} weight="fill" />
-              <span>Album is Published and immutable. The tracklist cannot be updated.</span>
+              <span>Published tracklists are locked.</span>
             </div>
           )}
 
@@ -472,8 +492,12 @@ export default function AlbumEdit({
           <div className="bg-spotify-surface border border-spotify-border/40 p-6 rounded-xl shadow-spotify-heavy space-y-5">
             <div className="flex justify-between items-center pb-2 border-b border-spotify-border/40">
               <h3 className="text-xs font-extrabold text-spotify-text-muted uppercase tracking-widest flex items-center gap-1.5">
-                <MusicNotes size={16} weight="fill" className="text-spotify-green" />
-                <span>Album Tracklist</span>
+                <MusicNotes
+                  size={16}
+                  weight="fill"
+                  className="text-spotify-green"
+                />
+                <span>Track order</span>
               </h3>
               {trackOrderDirty && !isPublished && (
                 <button
@@ -488,19 +512,23 @@ export default function AlbumEdit({
             </div>
 
             {tracksInAlbum.length === 0 ? (
-              <p className="text-xs text-spotify-text-muted font-semibold italic py-4">No tracks in this album yet.</p>
+              <p className="text-xs text-spotify-text-muted font-semibold italic py-4">
+                No tracks in this album yet.
+              </p>
             ) : (
               <div className="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
                 {tracksInAlbum.map((track, index) => (
                   <div
                     key={track.id}
-                    className="flex justify-between items-center bg-spotify-mid-dark/50 border border-spotify-border/40 hover:bg-spotify-surface-hover/50 p-3.5 rounded-xl text-xs transition duration-150 group"
+                    className="order-line flex justify-between items-center bg-spotify-mid-dark/50 border border-spotify-border/40 hover:bg-spotify-surface-hover/50 p-3.5 rounded-xl text-xs transition duration-150 group"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-mono font-bold text-spotify-text-muted">
                         {(index + 1).toString().padStart(2, "0")}
                       </span>
-                      <span className="font-extrabold text-white">{track.title}</span>
+                      <span className="font-extrabold text-white">
+                        {track.title}
+                      </span>
                       <span className="text-[10px] text-spotify-text-muted font-bold font-mono">
                         ({formatDuration(track.durationSeconds)})
                       </span>
@@ -521,7 +549,10 @@ export default function AlbumEdit({
                         {/* Move Down */}
                         <button
                           onClick={() => moveTrack(index, "down")}
-                          disabled={index === tracksInAlbum.length - 1 || trackActionLoading}
+                          disabled={
+                            index === tracksInAlbum.length - 1 ||
+                            trackActionLoading
+                          }
                           className="w-7 h-7 bg-spotify-mid-dark hover:bg-spotify-surface-hover disabled:opacity-30 border border-spotify-border/40 text-spotify-text-muted hover:text-white flex items-center justify-center rounded-full transition cursor-pointer"
                           title="Move Down"
                         >
@@ -547,6 +578,7 @@ export default function AlbumEdit({
             {!isPublished && (
               <div className="pt-4 border-t border-spotify-border/40 flex gap-3">
                 <select
+                  aria-label="Track to add"
                   value={selectedTrackToAdd}
                   onChange={(e) => setSelectedTrackToAdd(e.target.value)}
                   className="flex-1 bg-spotify-mid-dark border border-transparent rounded-full px-4 py-3 text-xs text-spotify-text-highlight focus:outline-none focus:ring-1 focus:ring-spotify-green focus:bg-spotify-surface transition cursor-pointer appearance-none"
@@ -574,16 +606,24 @@ export default function AlbumEdit({
           {!isPublished && (
             <div className="bg-spotify-surface border border-spotify-border/40 p-6 rounded-xl shadow-spotify-heavy space-y-4">
               <h3 className="text-xs font-extrabold text-spotify-text-muted uppercase tracking-widest pb-2 border-b border-spotify-border/40 flex items-center gap-1.5">
-                <ShieldCheck size={16} weight="fill" className="text-spotify-green" />
-                <span>Publication Guardrails Check</span>
+                <ShieldCheck
+                  size={16}
+                  weight="fill"
+                  className="text-spotify-green"
+                />
+                <span>Publishing requirements</span>
               </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1  gap-4">
                 {/* Rule 1: Track Count */}
                 <div className="p-3.5 bg-spotify-mid-dark/50 border border-spotify-border/40 rounded-xl flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] text-spotify-text-muted font-extrabold uppercase tracking-wider">Track Count (7 - 30)</p>
-                    <p className="text-sm font-black text-white mt-1">{trackCountVal} tracks</p>
+                    <p className="text-[10px] text-spotify-text-muted font-extrabold uppercase tracking-wider">
+                      Track Count (7 - 30)
+                    </p>
+                    <p className="text-sm font-black text-white mt-1">
+                      {trackCountVal} tracks
+                    </p>
                   </div>
                   {isTrackCountValid ? (
                     <span className="text-xs font-black text-spotify-green flex items-center gap-1 bg-spotify-green/10 border border-spotify-green/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
@@ -601,9 +641,12 @@ export default function AlbumEdit({
                 {/* Rule 2: Playtime */}
                 <div className="p-3.5 bg-spotify-mid-dark/50 border border-spotify-border/40 rounded-xl flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] text-spotify-text-muted font-extrabold uppercase tracking-wider">Playtime (20 - 150 mins)</p>
+                    <p className="text-[10px] text-spotify-text-muted font-extrabold uppercase tracking-wider">
+                      Playtime (20 - 150 mins)
+                    </p>
                     <p className="text-sm font-black text-white mt-1">
-                      {totalPlaytimeMinutes} mins ({formatDuration(totalPlaytimeSeconds)})
+                      {totalPlaytimeMinutes} mins (
+                      {formatDuration(totalPlaytimeSeconds)})
                     </p>
                   </div>
                   {isPlaytimeValid ? (
@@ -628,7 +671,9 @@ export default function AlbumEdit({
 
               <button
                 onClick={handlePublishAlbum}
-                disabled={publishLoading || !isTrackCountValid || !isPlaytimeValid}
+                disabled={
+                  publishLoading || !isTrackCountValid || !isPlaytimeValid
+                }
                 className="w-full bg-spotify-green hover:bg-spotify-green-hover disabled:bg-spotify-mid-dark disabled:opacity-40 text-black disabled:text-spotify-text-muted font-black py-3.5 rounded-full transition-all duration-200 text-xs uppercase tracking-widest cursor-pointer hover:scale-[1.01] active:scale-99 shadow-spotify-medium"
               >
                 {publishLoading ? "Publishing Album..." : "Publish Album"}

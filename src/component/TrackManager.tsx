@@ -1,20 +1,28 @@
-import { useEffect } from "react";
+import StudioDialog from "./dashboard/StudioDialog";
+import { useState, useEffect, useEffectEvent } from "react";
 import { useCursorPagination } from "../hooks/useCursorPagination";
 import type { Track, ArtistProfile } from "../types/track";
 import TrackUploadForm from "./track/TrackUploadForm";
 import TrackList from "./track/TrackList";
 
 interface TrackManagerProps {
+  uploadOpen: boolean;
+  close: () => void;
+  upload: () => void;
   artistProfile: ArtistProfile;
   onPlayTrack: (track: Track) => void;
   currentPlayingTrackId?: string;
 }
 
 export default function TrackManager({
+  uploadOpen,
+  close,
+  upload,
   artistProfile,
   onPlayTrack,
   currentPlayingTrackId,
 }: TrackManagerProps) {
+  const [busy, setBusy] = useState(false);
   const {
     items: tracks,
     loading,
@@ -29,8 +37,9 @@ export default function TrackManager({
     requireAuth: true,
   });
 
+  const load = useEffectEvent(() => fetchData(false));
   useEffect(() => {
-    fetchData(false);
+    load();
   }, [artistProfile.id]);
 
   const handleRefresh = () => {
@@ -38,16 +47,20 @@ export default function TrackManager({
   };
 
   return (
-    <div className="space-y-6 mt-6 font-spotify-ui select-none">
-      {/* Upload Track Panel */}
-      <TrackUploadForm
-        artistProfile={artistProfile}
-        onUploadSuccess={handleRefresh}
-      />
-
-      {/* Track List Panel */}
-      <div className="space-y-4">
+    <div>
+      {uploadOpen && (
+        <StudioDialog title="Upload track" busy={busy} close={close}>
+          <TrackUploadForm
+            artistProfile={artistProfile}
+            uploading={busy}
+            setBusy={setBusy}
+            onUploadSuccess={handleRefresh}
+          />
+        </StudioDialog>
+      )}
+      <div>
         <TrackList
+          upload={upload}
           tracks={tracks}
           loading={loading && tracks.length === 0}
           error={error}
@@ -55,7 +68,6 @@ export default function TrackManager({
           onPlayTrack={onPlayTrack}
           onRefresh={handleRefresh}
           onTrackChanged={handleRefresh}
-          onLikeToggle={handleRefresh}
         />
 
         {/* Load More Button */}

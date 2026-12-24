@@ -1,8 +1,9 @@
 import TrackItem from "./TrackItem";
 import type { Track } from "../../types/track";
-import { MusicNotes } from "@phosphor-icons/react";
+import { MusicNotes, ArrowClockwise } from "@phosphor-icons/react";
 
 interface TrackListProps {
+  upload: () => void;
   tracks: Track[];
   loading: boolean;
   error: string | null;
@@ -10,10 +11,10 @@ interface TrackListProps {
   onPlayTrack: (track: Track) => void;
   onRefresh: () => void;
   onTrackChanged: () => void;
-  onLikeToggle: () => void;
 }
 
 export default function TrackList({
+  upload,
   tracks,
   loading,
   error,
@@ -21,42 +22,42 @@ export default function TrackList({
   onPlayTrack,
   onRefresh,
   onTrackChanged,
-  onLikeToggle,
 }: TrackListProps) {
   return (
-    <div className="bg-spotify-surface border border-spotify-border/40 p-6 rounded-xl shadow-spotify-heavy font-spotify-ui select-none">
-      <div className="flex justify-between items-center mb-4 pb-2 border-b border-spotify-border/40">
-        <h2 className="text-xs font-extrabold text-spotify-text-muted uppercase tracking-widest flex items-center gap-1.5">
-          <MusicNotes size={16} weight="fill" className="text-spotify-green" />
-          <span>Track Catalog</span>
-        </h2>
+    <div>
+      <div className="bar">
+        <h2>Track catalog</h2>
         <button
+          className="round"
+          aria-label="Refresh catalog"
+          title="Refresh catalog"
           onClick={onRefresh}
-          className="text-xs text-spotify-green hover:underline font-extrabold uppercase tracking-wider transition cursor-pointer"
         >
-          Refresh Catalog
+          <ArrowClockwise size={19} />
         </button>
       </div>
-
       {loading && (
-        <p className="text-spotify-text-muted text-center animate-pulse text-xs font-bold uppercase tracking-widest py-6">
-          Loading tracks...
-        </p>
+        <div role="status" aria-label="Loading tracks" className="bones" />
       )}
-      
-      {error && (
-        <p className="text-red-400 text-xs font-semibold text-center py-6">
-          Error: {error}
-        </p>
+      {error && <p role="alert">{error}</p>}
+      {!loading && !error && !tracks.length && (
+        <div className="empty">
+          <MusicNotes size={40} />
+          <h2>No tracks yet</h2>
+          <button className="pill" onClick={upload}>
+            Upload your first track
+          </button>
+        </div>
       )}
-
-      {!loading && !error && tracks.length === 0 && (
-        <p className="text-spotify-text-muted text-xs font-semibold italic text-center py-6">
-          No tracks uploaded yet for this artist profile.
-        </p>
+      {!!tracks.length && (
+        <div className="song legend" aria-hidden>
+          <span>Title</span>
+          <span>Duration</span>
+          <span>Plays</span>
+          <span>Likes</span>
+        </div>
       )}
-
-      <div className="space-y-3">
+      <div>
         {tracks.map((track) => (
           <TrackItem
             key={track.id}
@@ -65,8 +66,6 @@ export default function TrackList({
             onPlayTrack={onPlayTrack}
             onUpdateSuccess={onTrackChanged}
             onDeleteSuccess={onTrackChanged}
-            isLiked={!!track.isLiked}
-            onLikeToggle={onLikeToggle}
           />
         ))}
       </div>

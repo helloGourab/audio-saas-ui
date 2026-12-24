@@ -258,11 +258,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   // Player control actions
   const playTrack = (track: Track) => {
-    let audioUrl = track.audioUrl;
-    if (!audioUrl || !audioUrl.startsWith("http")) {
-      const bucketName = "audio-processing-788125169240";
-      const region = "ap-south-1";
-      audioUrl = `https://${bucketName}.s3.${region}.amazonaws.com/processed-tracks/${track.id}/master.m3u8`;
+    if (!track.audioUrl || !track.audioUrl.startsWith("http")) {
+      console.error("Track is missing a valid audioUrl:", track.id);
+      return;
     }
 
     if (currentTrack?.id === track.id) {
@@ -272,10 +270,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
 
     resetPlayback();
-    setCurrentTrack({
-      ...track,
-      audioUrl,
-    });
+    setCurrentTrack(track);
   };
 
   const pauseTrack = () => {

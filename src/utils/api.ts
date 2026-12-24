@@ -1,9 +1,10 @@
 // frontend/src/utils/api.ts
 
 export const getApiBaseUrl = (): string => {
-  const savedUrl = localStorage.getItem("API_BASE_URL");
-  const rawUrl =
-    savedUrl || "https://subturriculated-unpublicly-shari.ngrok-free.dev";
+  const rawUrl = import.meta.env.VITE_API_BASE_URL;
+  if (!rawUrl) {
+    throw new Error("VITE_API_BASE_URL is not set");
+  }
   const trimmed = rawUrl.replace(/\/+$/, "");
   if (trimmed.endsWith("/api/v1")) {
     return trimmed;
@@ -12,8 +13,4 @@ export const getApiBaseUrl = (): string => {
     return `${trimmed}/v1`;
   }
   return `${trimmed}/api/v1`;
-};
-
-export const setApiBaseUrl = (url: string) => {
-  localStorage.setItem("API_BASE_URL", url);
 };
